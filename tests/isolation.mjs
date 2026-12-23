@@ -1,0 +1,79 @@
+// Vérifie, contre une vraie base, qu'un élève n'accède jamais aux données d'un autre.
+import assert from "node:assert/strict";
+import { createClient } from "@supabase/supabase-js";
+process.loadEnvFile(process.env.ENV_FILE ?? ".env.test.local");
+const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: pub, SUPABASE_SECRET_KEY: secret } = process.env;
+const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+const as = async (email) => { const c = createClient(url, pub, opts); const { data, error } = await c.auth.signInWithPassword({ email, password: "demo-locale-123" }); assert.ifError(error); return { c, id: data.user.id }; };
+const root = createClient(url, secret, opts), anon = createClient(url, pub, opts);
+const [coach, lea, karim] = await Promise.all(["coach@demo.test", "lea@demo.test", "karim@demo.test"].map(as));
+let n = 0; const check = async (name, fn) => { await fn(); n++; console.log("  ✓", name); };
+const none = async (q, m) => { const { data, error } = await q; assert.ok(error || !data?.length, `${m} : ${JSON.stringify(data)}`); };
+const good = async (q) => { const { data, error } = await q; assert.ifError(error && new Error(error.message)); return data; };
+const TABLES = ["profiles", "student_details", "coach_notes", "access_links", "exercises", "programs", "program_weeks", "workouts", "workout_exercises", "workout_logs", "set_logs", "body_weights"];
+
+const leaWorkouts = await good(root.from("workouts").select("id, workout_exercises(id), program_weeks!inner(id, programs!inner(id, student_id))").eq("program_weeks.programs.student_id", lea.id));
+const leaIds = { workouts: leaWorkouts.map((w) => w.id), program_weeks: leaWorkouts.map((w) => w.program_weeks.id), programs: [leaWorkouts[0].program_weeks.programs.id], workout_exercises: leaWorkouts.flatMap((w) => w.workout_exercises.map((e) => e.id)) };
+const leaLog = (await good(root.from("workout_logs").select("id, workout_id").eq("student_id", lea.id)))[0];
+await good(root.from("access_links").insert({ user_id: lea.id, token_hash: "x", expires_at: new Date().toISOString() }));
+
+await check("toutes les tables ont la sécurité RLS et contiennent des données", async () => { for (const t of TABLES) assert.ok((await good(root.from(t).select("*").limit(1))).length, t); });
+await check("un visiteur non connecté ne lit que l'apparence", async () => { for (const t of TABLES) await none(anon.from(t).select("*"), t); assert.equal((await good(anon.from("app_settings").select("app_name"))).length, 1); });
+await check("Léa lit ses propres données", async () => { for (const t of ["programs", "workouts", "workout_logs", "set_logs", "body_weights", "exercises"]) assert.ok((await good(lea.c.from(t).select("*"))).length, t); });
+await check("Karim ne lit rien de Léa", async () => {
+  await none(karim.c.from("profiles").select("*").neq("id", karim.id), "profiles");
+  for (const t of ["student_details", "workout_logs", "body_weights", "programs"]) await none(karim.c.from(t).select("*").eq("student_id", lea.id), t);
+  for (const [t, ids] of Object.entries(leaIds)) await none(karim.c.from(t).select("*").in("id", ids), t);
+  await none(karim.c.from("set_logs").select("*").eq("log_id", leaLog.id), "set_logs");
+});
+await check("un élève ne voit ni les notes privées, ni les liens d'accès, ni les modèles", async () => { for (const s of [lea, karim]) { await none(s.c.from("coach_notes").select("*"), "notes"); await none(s.c.from("access_links").select("*"), "liens"); await none(s.c.from("programs").select("*").is("student_id", null), "modèles"); } });
+await check("Karim ne peut pas écrire chez Léa", async () => {
+  await none(karim.c.rpc("save_workout_log", { p_workout: leaLog.workout_id, p_date: "2026-01-01", p_finished: true, p_feeling: 1, p_comment: "x", p_sets: [] }), "rpc");
+  await none(karim.c.from("workout_logs").update({ comment: "piraté" }).eq("id", leaLog.id).select(), "update log");
+  await none(karim.c.from("workout_logs").insert({ student_id: lea.id, workout_id: leaLog.workout_id, performed_on: "2026-01-01" }).select(), "insert log");
+  await none(karim.c.from("set_logs").insert({ log_id: leaLog.id, workout_exercise_id: leaIds.workout_exercises[0], set_number: 9 }).select(), "insert set");
+  await none(karim.c.from("body_weights").insert({ student_id: lea.id, measured_on: "2026-01-01", kg: 60 }).select(), "poids");
+  await none(karim.c.from("body_weights").delete().eq("student_id", lea.id).select(), "suppression");
+});
+await check("un élève ne peut ni devenir coach, ni modifier son programme ou l'app", async () => {
+  await none(karim.c.from("profiles").update({ role: "coach" }).eq("id", karim.id).select(), "role");
+  await none(karim.c.from("profiles").update({ full_name: "x" }).eq("id", karim.id).select(), "nom");
+  await none(karim.c.from("workouts").update({ title: "x" }).neq("title", "").select(), "workouts");
+  await none(karim.c.from("exercises").delete().neq("name", "").select(), "exercises");
+  await none(karim.c.from("app_settings").update({ app_name: "x" }).eq("id", 1).select(), "settings");
+  await none(karim.c.rpc("save_program", { p: { id: leaIds.programs[0], title: "x", weeks: [] } }), "save_program");
+  await none(karim.c.rpc("copy_program", { p_source: leaIds.programs[0], p_title: "x", p_student: karim.id, p_start: "2026-01-05" }), "copy_program");
+  assert.equal((await good(root.from("workouts").select("id").eq("title", "x"))).length, 0);
+});
+await check("même le coach ne peut pas changer un rôle", async () => none(coach.c.from("profiles").update({ role: "coach" }).eq("id", lea.id).select(), "role"));
+await check("une personne inscrite sans invitation ne voit rien", async () => {
+  const c = createClient(url, pub, opts); await good(c.auth.signUp({ email: "intrus@demo.test", password: "intrus-12345" }));
+  for (const t of TABLES) await none(c.from(t).select("*"), t);
+});
+await check("les identifiants d'un autre programme sont refusés dans l'éditeur", async () => {
+  const tpl = (await good(coach.c.from("programs").select("id").is("student_id", null)))[0].id;
+  await none(coach.c.rpc("save_program", { p: { id: tpl, title: "x", weeks: [{ id: leaIds.program_weeks[0], workouts: [] }] } }), "semaine étrangère");
+  assert.equal((await good(root.from("workouts").select("id").in("id", leaIds.workouts))).length, leaIds.workouts.length);
+});
+await check("retirer son accord santé efface blessures et poids, et bloque la saisie", async () => {
+  await good(lea.c.rpc("set_health_consent", { p_ok: false }));
+  assert.equal((await good(root.from("body_weights").select("id").eq("student_id", lea.id))).length, 0);
+  assert.equal((await good(root.from("student_details").select("injuries").eq("student_id", lea.id)))[0].injuries, "");
+  await none(lea.c.from("body_weights").insert({ student_id: lea.id, measured_on: "2026-01-01", kg: 60 }).select(), "poids");
+  await none(coach.c.from("student_details").update({ injuries: "genou" }).eq("student_id", lea.id).select(), "blessures");
+});
+await check("supprimer un programme conserve l'historique", async () => {
+  const before = (await good(lea.c.from("set_logs").select("id"))).length;
+  await good(coach.c.from("programs").delete().eq("id", leaIds.programs[0]));
+  assert.equal((await good(lea.c.from("set_logs").select("id"))).length, before);
+});
+await check("un accès désactivé coupe tout immédiatement", async () => {
+  await good(coach.c.from("profiles").update({ active: false }).eq("id", lea.id));
+  for (const t of TABLES.filter((t) => t !== "profiles")) await none(lea.c.from(t).select("*"), t);
+});
+await check("supprimer un élève efface toutes ses données", async () => {
+  const { error } = await root.auth.admin.deleteUser(lea.id); assert.ifError(error);
+  assert.equal((await good(root.from("profiles").select("id").eq("id", lea.id))).length, 0);
+  for (const t of ["student_details", "coach_notes", "programs", "workout_logs", "body_weights"]) assert.equal((await good(root.from(t).select("*").eq("student_id", lea.id))).length, 0, t);
+});
+console.log(`${n} vérifications d'isolation réussies`);

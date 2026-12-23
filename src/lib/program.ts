@@ -1,0 +1,25 @@
+import { addDays } from "./dates";
+import type { Program, Week, Workout } from "./types";
+
+export type Status = "faite" | "manquee" | "jour" | "avenir";
+export type Planned = { workout: Workout; week: Week; program: Program; date: string; status: Status };
+
+/** Déroule un programme assigné en séances datées, dans l'ordre. */
+export function schedule(program: Program, today: string): Planned[] {
+  if (!program.start_date) return [];
+  return [...program.program_weeks]
+    .sort((a, b) => a.position - b.position)
+    .flatMap((week) =>
+      [...week.workouts]
+        .sort((a, b) => a.day - b.day || a.position - b.position)
+        .map((workout) => {
+          const date = addDays(program.start_date!, (week.position - 1) * 7 + workout.day - 1);
+          const status: Status = workout.workout_logs.some((l) => l.finished_at)
+            ? "faite" : date < today ? "manquee" : date === today ? "jour" : "avenir";
+          return { workout, week, program, date, status };
+        }),
+    );
+}
+
+export const TREE = "*, program_weeks(*, workouts(*, workout_logs(finished_at, performed_on, feeling, comment), workout_exercises(*, exercises(*))))";
+export const LIGHT_TREE = "*, program_weeks(id, position, note, workouts(id, title, day, position, notes, workout_logs(finished_at, performed_on, feeling, comment)))";

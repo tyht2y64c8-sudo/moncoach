@@ -1,0 +1,39 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { db } from "./supabase";
+import type { Profile, Settings } from "./types";
+
+export const getProfile = cache(async (): Promise<Profile | null> => {
+  const supabase = await db();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return null;
+  const { data: profile, error } = await supabase
+    .from("profiles").select("id, role, full_name, email, active, health_consent").eq("id", data.user.id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return profile as Profile | null;
+});
+
+export const getSettings = cache(async (): Promise<Settings> => {
+  const { data, error } = await (await db()).from("app_settings")
+    .select("app_name, tagline, accent, theme, welcome_message, rest_day_message, finish_message, contact_url, timezone, show_progress, show_body_weight, show_rpe, show_tempo, privacy_text, updated_at")
+    .single();
+  if (error) throw new Error(error.message);
+  return data as Settings;
+});
+
+export async function requireCoach() {
+  const profile = await getProfile();
+  if (!profile) redirect("/connexion");
+  if (profile.role !== "coach") redirect("/eleve");
+  return profile;
+}
+
+export async function requireStudent({ consent = true } = {}) {
+  const profile = await getProfile();
+  if (!profile) redirect("/connexion");
+  if (profile.role !== "eleve") redirect("/coach");
+  if (!profile.active) redirect("/acces-suspendu");
+  if (consent && profile.health_consent === null) redirect("/bienvenue");
+  return profile;
+}
