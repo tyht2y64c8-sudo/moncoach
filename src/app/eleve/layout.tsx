@@ -14,5 +14,5 @@ export default async function Layout({ children }: { children: React.ReactNode }
     ...(s.show_progress || s.show_body_weight ? [{ href: "/eleve/progres", label: "Progrès" }] : []),
     { href: "/eleve/profil", label: "Profil" },
   ];
-  return <><Photo photo={photo} /><Shell settings={s} home="/eleve" items={items} messages={s.show_messages ? { href: "/eleve/messages", unread: await countUnread(profile.id) } : undefined}>{children}</Shell><Updates role="eleve" settings={s.updated_at} program={stamp} /></>;
+  return <><Photo photo={photo} /><Shell settings={s} home="/eleve" items={items} messages={s.show_messages ? { href: "/eleve/messages", unread: await countUnread(profile.id) } : undefined}>{children}</Shell><Updates user={profile.id} role="eleve" settings={s.updated_at} program={stamp} /></>;
 }

@@ -7,7 +7,7 @@ const URL_ = process.env.APP_URL ?? "http://localhost:3100", shots = process.env
 if (shots) mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch();
 const errors = [];
-const open = async (options) => { const ctx = await browser.newContext({ locale: "fr-FR", ...options }); await ctx.addInitScript(() => { for (const [k, v] of [["nouveautes", "9"], ["programme-vu", "9e15"]]) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }); const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+const open = async (options) => { const ctx = await browser.newContext({ locale: "fr-FR", ...options }); await ctx.addInitScript(() => { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return get.call(this, k) ?? (k.startsWith("nouveautes:") ? "9" : k.startsWith("programme-vu:") ? "9e15" : null); }; }); const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_INTERNET/.test(m.text()) && errors.push(m.text())); page.on("dialog", (d) => d.accept(d.type() === "prompt" ? page.answers?.shift() ?? "" : undefined)); return page; };
 const shot = async (p, name) => { if (await p.locator(".wheel").count()) await p.waitForTimeout(900); if (shots) await p.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `débordement horizontal ${name}: ${over}px`); };
 const step = async (name, fn) => { try { await fn(); console.log("  ✓", name); } catch (e) { for (const p of [coach, eleve]) console.log("page:", p.url(), (await p.locator("body").innerText()).slice(0, 500)); if (shots) { await coach.screenshot({ path: `${shots}/ECHEC-coach.png` }); await eleve.screenshot({ path: `${shots}/ECHEC-eleve.png` }); } throw new Error(`${name}\n${e.message}`); } };
@@ -177,7 +177,9 @@ await step("accueil élève : les jours défilent, le menu suit le jour choisi",
 });
 await step("pop-up : nouveautés, programme modifié, nouvelle version", async () => {
   const pop = (p) => p.getByRole("dialog"), set = (p, k, v) => p.evaluate(([k, v]) => localStorage.setItem(k, v), [k, v]), wake = (p) => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await eleve.goto(`${URL_}/eleve`); await set(eleve, "programme-vu", "1"); await set(eleve, "nouveautes", "0"); await eleve.reload();
+  await eleve.goto(`${URL_}/eleve`); const id = (await (await eleve.request.get(`${URL_}/eleve/profil`)).text()).match(/api\/export\/([0-9a-f-]{36})/)[1];
+  // Avoir fermé le pop-up avec un autre compte sur ce téléphone ne le masque pas ici.
+  await set(eleve, "nouveautes:autre-compte", "9"); await set(eleve, `programme-vu:${id}`, "1"); await set(eleve, `nouveautes:${id}`, "0"); await eleve.reload();
   await pop(eleve).getByText("Ton programme a changé").waitFor(); await eleve.waitForTimeout(400); await eleve.screenshot(shots ? { path: `${shots}/56-popup-programme.png` } : {}); await pop(eleve).getByRole("button", { name: "Voir mon programme" }).click(); await eleve.waitForURL("**/eleve/programme"); await eleve.reload();
   await pop(eleve).getByText("Fais défiler les jours").waitFor(); await eleve.waitForTimeout(400); await eleve.screenshot(shots ? { path: `${shots}/57-popup-nouveautes.png` } : {}); await pop(eleve).getByRole("button", { name: "C'est parti" }).click(); await pop(eleve).waitFor({ state: "detached" }).catch(() => {}); await eleve.reload(); await see(eleve, "Full body"); await eleve.waitForTimeout(300); assert.equal(await pop(eleve).count(), 0);
   // Une version plus récente est en ligne pendant que l'application est ouverte ; jamais pendant une séance.

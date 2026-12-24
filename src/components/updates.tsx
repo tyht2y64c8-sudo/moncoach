@@ -9,7 +9,9 @@ type Live = { app: string; settings: string; program: number };
 type Popup = "app" | "programme" | "notes" | null;
 
 /** Pop-up de mise à jour : nouvelle version en ligne, programme modifié, puis liste des nouveautés. */
-export function Updates({ role, settings, program = 0 }: { role: "eleve" | "coach"; settings: string; program?: number }) {
+export function Updates({ user, role, settings, program = 0 }: { user: string; role: "eleve" | "coach"; settings: string; program?: number }) {
+  // Mémorisé par compte : deux comptes peuvent partager le même téléphone.
+  const seenProgram = `programme-vu:${user}`, seenNotes = `nouveautes:${user}`;
   const path = usePathname(), router = useRouter(), box = useRef<HTMLDialogElement>(null);
   const [popup, setPopup] = useState<Popup>(null);
   const [later, setLater] = useState("");
@@ -34,18 +36,18 @@ export function Updates({ role, settings, program = 0 }: { role: "eleve" | "coac
     const stale = live.app > LATEST || Date.parse(live.settings) > Date.parse(settings);
     if (stale && later !== online) return setPopup("app");
     if (role === "eleve" && stamp) {
-      const seen = read("programme-vu");
-      if (seen === null) write("programme-vu", String(stamp)); // première visite : rien à annoncer
+      const seen = read(seenProgram);
+      if (seen === null) write(seenProgram, String(stamp)); // première visite : rien à annoncer
       else if (stamp > Number(seen)) return setPopup("programme");
     }
-    setPopup((read("nouveautes") ?? "") < LATEST ? "notes" : null);
-  }, [busy, live, settings, later, online, role, stamp]);
+    setPopup((read(seenNotes) ?? "") < LATEST ? "notes" : null);
+  }, [busy, live, settings, later, online, role, stamp, seenProgram, seenNotes]);
   useEffect(() => { const d = box.current; if (popup && !d?.open) d?.showModal(); if (!popup) d?.close(); }, [popup]);
 
   const dismiss = () => {
     if (popup === "app") setLater(online);
-    if (popup === "programme") write("programme-vu", String(stamp));
-    if (popup === "notes") write("nouveautes", LATEST);
+    if (popup === "programme") write(seenProgram, String(stamp));
+    if (popup === "notes") write(seenNotes, LATEST);
     setPopup(null);
   };
   const [title, text] = popup === "app" ? ["Mise à jour disponible", "Une nouvelle version de l'application est prête."]
