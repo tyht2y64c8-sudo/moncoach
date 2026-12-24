@@ -1,25 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Folder, Folders } from "@/components/folder";
 import { InviteForm } from "@/components/invite";
 import { Empty } from "@/components/ui";
 import { addDays, mondayOf, today } from "@/lib/dates";
 import { LIFTS, LIFT_KEYS, type LiftRecord, maxes, num, total } from "@/lib/lifts";
+import { LIGHT_TREE, progress } from "@/lib/program";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
+import type { Program } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Élèves" };
 export default async function Page() {
   await requireCoach();
   const supabase = await db();
-  const [{ data, error }, { data: templates, error: e2 }, settings, { data: records, error: e3 }] = await Promise.all([
+  const [{ data, error }, { data: templates, error: e2 }, settings, { data: records, error: e3 }, { data: programs, error: e4 }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, active").eq("role", "eleve").order("active", { ascending: false }).order("full_name"),
     supabase.from("programs").select("id, title").is("student_id", null).eq("archived", false).order("title"),
     getSettings(),
     supabase.from("records").select("student_id, lift, kg"),
+    supabase.from("programs").select(LIGHT_TREE).not("student_id", "is", null).eq("archived", false),
   ]);
-  if (error || e2 || e3) throw new Error((error ?? e2 ?? e3)!.message);
+  if (error || e2 || e3 || e4) throw new Error((error ?? e2 ?? e3 ?? e4)!.message);
   const board = data.filter((p) => p.active).map((p) => ({ ...p, best: maxes((records as unknown as (LiftRecord & { student_id: string })[]).filter((r) => r.student_id === p.id)) })).filter((p) => total(p.best)).sort((a, b) => total(b.best) - total(a.best));
-  const nextMonday = addDays(mondayOf(today(settings.timezone)), 7);
+  const now = today(settings.timezone), nextMonday = addDays(mondayOf(now), 7);
   return (
     <>
       <h1>Élèves</h1>
@@ -28,18 +32,16 @@ export default async function Page() {
         <div className="mt-4"><InviteForm templates={templates!} start={nextMonday} /></div>
       </details>
       {!data.length ? <Empty>Tes élèves apparaîtront ici.</Empty> : (
-        <ul className="list">
-          {data.map((p) => (
-            <li key={p.id}><Link href={`/coach/eleves/${p.id}`} className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
-              <span className="min-w-0"><span className="block font-medium">{p.full_name}</span><span className="block truncate text-sm text-mute">{p.email}</span></span>
-              {!p.active && <span className="shrink-0 text-sm text-bad">Accès désactivé</span>}
-            </Link></li>
-          ))}
-        </ul>
+        <Folders>
+          {data.map((p) => {
+            const x = progress((programs as unknown as Program[]).filter((g) => g.student_id === p.id), now);
+            return <Folder key={p.id} href={`/coach/eleves/${p.id}`} name="dossier" title={p.full_name} info={!p.active ? "Accès désactivé" : x.title ? `${x.title}${x.total ? ` · ${x.done} / ${x.total}` : ""}` : "Aucun programme"} alert={p.active && x.finished ? "🏁 Programme fini" : undefined} />;
+          })}
+        </Folders>
       )}
       {board.length > 0 && <section className="space-y-3"><h2>Records de l&apos;équipe</h2>
         <div className="card overflow-x-auto p-0"><table className="w-full text-sm tabular-nums"><thead><tr className="border-b border-line text-left text-mute"><th className="px-4 py-3 font-medium">Élève</th><th className="px-3 py-3 text-right font-medium">Total</th>{LIFT_KEYS.map((l) => <th key={l} className="px-3 py-3 text-right font-medium">{LIFTS[l]}</th>)}</tr></thead>
-          <tbody>{board.map((p) => <tr key={p.id} className="border-b border-line last:border-0"><th scope="row" className="px-4 py-3 text-left font-medium"><Link href={`/coach/eleves/${p.id}#records`}>{p.full_name}</Link></th><td className="px-3 py-3 text-right font-bold text-accent-ink">{num(total(p.best))}</td>{LIFT_KEYS.map((l) => <td key={l} className="px-3 py-3 text-right">{p.best[l] === undefined ? "—" : num(p.best[l])}</td>)}</tr>)}</tbody></table></div>
+          <tbody>{board.map((p) => <tr key={p.id} className="border-b border-line last:border-0"><th scope="row" className="px-4 py-3 text-left font-medium"><Link href={`/coach/eleves/${p.id}?d=records`}>{p.full_name}</Link></th><td className="px-3 py-3 text-right font-bold text-accent-ink">{num(total(p.best))}</td>{LIFT_KEYS.map((l) => <td key={l} className="px-3 py-3 text-right">{p.best[l] === undefined ? "—" : num(p.best[l])}</td>)}</tr>)}</tbody></table></div>
         <p className="text-sm text-mute">Visible par toi seul. Charges en kg.</p></section>}
     </>
   );

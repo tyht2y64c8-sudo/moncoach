@@ -26,4 +26,11 @@ const log = (d, finished = true) => ({ performed_on: d, finished_at: finished ? 
 assert.equal(stats([log("2026-12-16"), log("2026-12-09"), log("2026-11-25")], "2026-12-24").streak, 2);
 const s = stats([log("2026-12-22"), log("2026-12-16"), log("2026-12-23", false)], "2026-12-24");
 assert.deepEqual([s.sessions, s.streak, s.tonnes, s.weeks.at(-1).kg], [2, 2, 1, 500]);
+const { progress } = await import("../src/lib/program.ts");
+const prog = (...done) => [{ title: "Bloc", start_date: "2026-12-14", created_at: "2026-12-14", program_weeks: [{ position: 1, workouts: done.map((d, i) => ({ day: i * 2 + 1, position: 1, workout_logs: d ? [{ finished_at: "x" }] : [] })) }] }];
+const at = (day, ...done) => { const p = progress(prog(...done), day); return [p.finished, p.done, p.total]; };
+assert.deepEqual(at("2026-12-18", true, true, false), [false, 2, 3]); // dernière séance prévue aujourd'hui
+assert.deepEqual(at("2026-12-18", true, false, true), [true, 2, 3]); // dernière faite, une manquée
+assert.deepEqual(at("2026-12-19", true, true, false), [true, 2, 3]); // dates passées
+assert.equal(progress([], "2026-12-19").finished, false);
 console.log("Calculs vérifiés");

@@ -292,7 +292,7 @@ export async function deleteProgram(id: string, _: ActionResult, _d: FormData): 
   const { data, error } = await (await db()).from("programs").delete().eq("id", id).select("student_id").maybeSingle();
   if (error) return fail(error);
   refresh();
-  redirect(data?.student_id ? `/coach/eleves/${data.student_id}` : "/coach/programmes");
+  redirect(data?.student_id ? `/coach/eleves/${data.student_id}?d=programme` : "/coach/programmes");
 }
 
 // ───────────── Personnalisation ─────────────

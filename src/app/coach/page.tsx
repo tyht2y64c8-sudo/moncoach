@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { sendMessage } from "@/app/athlete-actions";
 import { Tiles } from "@/components/athlete";
+import { Finished } from "@/components/folder";
 import { ActionForm } from "@/components/form";
 import { Empty } from "@/components/ui";
 import { Wheel } from "@/components/wheel";
 import { FEELINGS, addDays, formatDate, mondayOf, today } from "@/lib/dates";
 import { type Event, KINDS, countdown, eventDates } from "@/lib/events";
-import { LIGHT_TREE, schedule } from "@/lib/program";
+import { LIGHT_TREE, progress } from "@/lib/program";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import type { Profile, Program } from "@/lib/types";
@@ -29,12 +30,11 @@ export default async function Page() {
   if (bad) throw new Error(bad.message);
   const rows = (students.data as Pick<Profile, "id" | "full_name">[]).map((p) => {
     const mine = (programs.data as unknown as Program[]).filter((x) => x.student_id === p.id);
-    const all = mine.flatMap((x) => schedule(x, now));
+    const state = progress(mine, now), { all, end } = state;
     const week = all.filter((x) => x.date >= monday && x.date <= sunday);
-    const end = all.reduce((m, x) => (x.date > m ? x.date : m), "");
     return {
-      ...p, planned: week.length, done: week.filter((x) => x.status === "faite").length, missed: week.filter((x) => x.status === "manquee").length,
-      alert: !all.length ? "Aucun programme" : end < now ? "Programme terminé" : end <= addDays(now, 7) ? `Se termine le ${formatDate(end)}` : "",
+      ...p, state, planned: week.length, done: week.filter((x) => x.status === "faite").length, missed: week.filter((x) => x.status === "manquee").length,
+      alert: !all.length ? "Aucun programme" : state.finished ? "Programme fini" : end <= addDays(now, 7) ? `Se termine le ${formatDate(end)}` : "",
     };
   });
   // Ce qui demande une action, du plus urgent au moins urgent.
@@ -43,22 +43,24 @@ export default async function Page() {
     const low = logs.data!.find((l) => l.student_id === r.id && l.performed_on >= addDays(now, -3) && l.feeling && l.feeling <= 2);
     const page = `/coach/eleves/${r.id}`;
     return [
-      form?.joints === 3 && { n: 0, text: "Signale une douleur", href: s.show_messages ? `/coach/messages/${r.id}` : page, bad: true },
+      form?.joints === 3 && { n: 0, text: "Signale une douleur", href: s.show_messages ? `/coach/messages/${r.id}` : `${page}?d=forme`, bad: true },
       s.show_messages && news > 0 && { n: 1, text: `${news} message${news > 1 ? "s" : ""} non lu${news > 1 ? "s" : ""}`, href: `/coach/messages/${r.id}`, bad: false },
-      form?.fatigue === 3 && { n: 2, text: "Fatigue élevée", href: page, bad: false },
-      low && { n: 3, text: `« ${low.workout_title} » : ${FEELINGS[low.feeling! - 1].toLowerCase()}`, href: `${page}#seances`, bad: false },
-      r.missed > 1 && { n: 4, text: `${r.missed} séances manquées cette semaine`, href: page, bad: false },
-      r.alert && { n: 5, text: r.alert, href: page, bad: false },
+      form?.fatigue === 3 && { n: 2, text: "Fatigue élevée", href: `${page}?d=forme`, bad: false },
+      low && { n: 3, text: `« ${low.workout_title} » : ${FEELINGS[low.feeling! - 1].toLowerCase()}`, href: `${page}?d=seances`, bad: false },
+      r.missed > 1 && { n: 4, text: `${r.missed} séances manquées cette semaine`, href: `${page}?d=programme`, bad: false },
+      r.alert && !r.state.finished && { n: 5, text: r.alert, href: `${page}?d=programme`, bad: false },
     ].filter((x) => !!x).map((x) => ({ ...x, id: r.id, name: r.full_name }));
   }).sort((a, b) => a.n - b.n);
+  const finished = rows.filter((r) => r.state.finished);
   const done = rows.reduce((n, r) => n + r.done, 0), planned = rows.reduce((n, r) => n + r.planned, 0), replied = new Set(answered.data!.map((m) => m.log_id));
   const comps = events.data!.filter((e) => e.kind === "competition").length;
   return (
     <>
       <h1>Suivi de la semaine</h1>
+      {finished.length > 0 && <section aria-label="Programmes finis" id="finis" className="scroll-mt-6 space-y-4">{finished.map((r) => <Finished key={r.id} name={r.full_name} {...r.state} href={`/coach/eleves/${r.id}?d=programme#assigner`} />)}</section>}
       <Tiles items={[[`${done} / ${planned}`, "séances cette semaine"], [String(rows.length), rows.length > 1 ? "élèves actifs" : "élève actif"], [String(comps), comps > 1 ? "compétitions à venir" : "compétition à venir"]]} />
       <Wheel
-        center={todo.length ? { href: "#a-traiter", top: "À traiter", main: String(todo.length) } : { href: "/coach/eleves", top: "Équipe", main: "À jour ✓" }}
+        center={todo.length + finished.length ? { href: todo.length ? "#a-traiter" : "#finis", top: "À traiter", main: String(todo.length + finished.length) } : { href: "/coach/eleves", top: "Équipe", main: "À jour ✓" }}
         items={[
           { href: "/coach/eleves", label: "Élèves" }, { href: "/coach/programmes", label: "Programmes" }, { href: "/coach/calendrier", label: "Calendrier" },
           s.show_messages && { href: "/coach/messages", label: "Messages", count: unread.data!.length },
@@ -86,7 +88,7 @@ export default async function Page() {
         <h2>Compétitions et dates à venir</h2>
         <ul className="list">
           {(events.data as unknown as (Event & { profiles: { full_name: string } })[]).map((e) => (
-            <li key={e.id}><Link href={`/coach/eleves/${e.student_id}`} className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
+            <li key={e.id}><Link href={`/coach/eleves/${e.student_id}?d=calendrier`} className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
               <span className="min-w-0"><span className="block"><strong>{e.profiles.full_name}</strong> · {e.title}</span>
                 <span className="block text-sm text-mute">{[KINDS[e.kind], eventDates(e), e.location].filter(Boolean).join(" · ")}</span></span>
               <span className="shrink-0 font-bold text-accent-ink">{countdown(e, now)}</span>
@@ -99,7 +101,7 @@ export default async function Page() {
         {!logs.data!.length && <Empty>Les séances terminées par tes élèves s'afficheront ici.</Empty>}
         {logs.data!.map((l) => (
           <div key={l.id} className="card space-y-3">
-            <Link href={`/coach/eleves/${l.student_id}#seances`} className="flex flex-wrap justify-between gap-x-3"><span><strong>{(l.profiles as unknown as { full_name: string }).full_name}</strong> · {l.workout_title}</span>
+            <Link href={`/coach/eleves/${l.student_id}?d=seances`} className="flex flex-wrap justify-between gap-x-3"><span><strong>{(l.profiles as unknown as { full_name: string }).full_name}</strong> · {l.workout_title}</span>
               <span className="text-sm text-mute">{formatDate(l.performed_on)}{l.feeling && ` · ${FEELINGS[l.feeling - 1]}`}</span></Link>
             {l.comment && <p className="whitespace-pre-line">« {l.comment} »</p>}
             {s.show_messages && (replied.has(l.id) ? <p className="text-sm text-mute">✓ Tu as répondu</p> : <details><summary className="py-1 text-sm text-accent-ink">Faire un retour</summary><div className="mt-2"><ActionForm action={sendMessage.bind(null, l.student_id, l.id)} submit="Envoyer mon retour" reset className="space-y-2"><textarea name="body" className="field" rows={2} required maxLength={4000} aria-label={`Retour sur ${l.workout_title}`} /></ActionForm></div></details>)}

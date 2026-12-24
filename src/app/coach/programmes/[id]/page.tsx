@@ -30,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const owner = p.student_id ? (await supabase.from("profiles").select("full_name").eq("id", p.student_id).single()).data?.full_name : null;
   return (
     <>
-      <div><Link href={owner ? `/coach/eleves/${p.student_id}` : "/coach/programmes"} className="text-sm text-mute">← {owner ?? "Programmes"}</Link>
+      <div><Link href={owner ? `/coach/eleves/${p.student_id}?d=programme` : "/coach/programmes"} className="text-sm text-mute">← {owner ?? "Programmes"}</Link>
         <p className="mt-2 text-sm text-mute">{owner ? `Programme personnel de ${owner}` : "Modèle : le modifier ne change pas les programmes déjà assignés."}{p.archived && " · Archivé"}</p></div>
       <Editor key={p.id} program={p} library={exercises.data as Exercise[]} settings={s} best={p.student_id ? maxes(await getRecords(p.student_id)) : {}} />
       <div className="grid items-start gap-4 md:grid-cols-2">
