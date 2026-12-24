@@ -7,7 +7,7 @@ const URL_ = process.env.APP_URL ?? "http://localhost:3100", shots = process.env
 if (shots) mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch();
 const errors = [];
-const open = async (options) => { const ctx = await browser.newContext({ locale: "fr-FR", ...options }); const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+const open = async (options) => { const ctx = await browser.newContext({ locale: "fr-FR", ...options }); await ctx.addInitScript(() => { for (const [k, v] of [["nouveautes", "9"], ["programme-vu", "9e15"]]) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }); const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_INTERNET/.test(m.text()) && errors.push(m.text())); page.on("dialog", (d) => d.accept(d.type() === "prompt" ? page.answers?.shift() ?? "" : undefined)); return page; };
 const shot = async (p, name) => { if (await p.locator(".wheel").count()) await p.waitForTimeout(900); if (shots) await p.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `débordement horizontal ${name}: ${over}px`); };
 const step = async (name, fn) => { try { await fn(); console.log("  ✓", name); } catch (e) { for (const p of [coach, eleve]) console.log("page:", p.url(), (await p.locator("body").innerText()).slice(0, 500)); if (shots) { await coach.screenshot({ path: `${shots}/ECHEC-coach.png` }); await eleve.screenshot({ path: `${shots}/ECHEC-eleve.png` }); } throw new Error(`${name}\n${e.message}`); } };
@@ -174,6 +174,18 @@ await step("accueil élève : les jours défilent, le menu suit le jour choisi",
   const free = strip.getByRole("button", { name: /repos$/ }).last(); await free.click(); await menu.getByText("Repos", { exact: true }).waitFor(); await see(eleve, "Repos ce jour-là.");
   await strip.getByRole("button", { name: /Séance 2/ }).last().click(); await menu.locator(".wheel-center", { hasText: "Séance 2" }).waitFor(); await see(eleve, "Ouvrir la séance"); await shot(eleve, "54-jours");
   assert.match(await menu.locator(".wheel-center").getAttribute("href"), /\/eleve\/seance\//); await eleve.getByRole("button", { name: "Aujourd'hui", exact: true }).click(); await menu.locator(".wheel-center", { hasText: "Séance A" }).waitFor(); await eleve.waitForTimeout(500); await shot(eleve, "55-jours-retour");
+});
+await step("pop-up : nouveautés, programme modifié, nouvelle version", async () => {
+  const pop = (p) => p.getByRole("dialog"), set = (p, k, v) => p.evaluate(([k, v]) => localStorage.setItem(k, v), [k, v]), wake = (p) => p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await eleve.goto(`${URL_}/eleve`); await set(eleve, "programme-vu", "1"); await set(eleve, "nouveautes", "0"); await eleve.reload();
+  await pop(eleve).getByText("Ton programme a changé").waitFor(); await eleve.waitForTimeout(400); await eleve.screenshot(shots ? { path: `${shots}/56-popup-programme.png` } : {}); await pop(eleve).getByRole("button", { name: "Voir mon programme" }).click(); await eleve.waitForURL("**/eleve/programme"); await eleve.reload();
+  await pop(eleve).getByText("Fais défiler les jours").waitFor(); await eleve.waitForTimeout(400); await eleve.screenshot(shots ? { path: `${shots}/57-popup-nouveautes.png` } : {}); await pop(eleve).getByRole("button", { name: "C'est parti" }).click(); await pop(eleve).waitFor({ state: "detached" }).catch(() => {}); await eleve.reload(); await see(eleve, "Full body"); await eleve.waitForTimeout(300); assert.equal(await pop(eleve).count(), 0);
+  // Une version plus récente est en ligne pendant que l'application est ouverte ; jamais pendant une séance.
+  const live = async (route) => { const r = await route.fetch(), body = await r.json(); await route.fulfill({ json: { ...body, app: "2999-01-01.1" } }); };
+  await eleve.route("**/api/version", live); await eleve.goto(sessionUrl); await see(eleve, "Séance A"); await Promise.all([eleve.waitForResponse("**/api/version"), wake(eleve)]); await eleve.waitForTimeout(300); assert.equal(await pop(eleve).count(), 0);
+  await eleve.getByRole("link", { name: "Programme", exact: true }).click(); await pop(eleve).getByText("Mise à jour disponible").waitFor(); await eleve.waitForTimeout(400); await eleve.screenshot(shots ? { path: `${shots}/58-popup-version.png` } : {});
+  await eleve.unroute("**/api/version"); await Promise.all([eleve.waitForNavigation(), pop(eleve).getByRole("button", { name: "Mettre à jour" }).click()]); await see(eleve, "Full body"); await eleve.waitForTimeout(300); assert.equal(await pop(eleve).count(), 0);
+  assert.equal((await (await open()).request.get(`${URL_}/api/version`)).status(), 403);
 });
 await step("relief animé : suit le pointeur, se désactive", async () => {
   // En bas de page, toutes les cartes visibles sont redressées et nettes.

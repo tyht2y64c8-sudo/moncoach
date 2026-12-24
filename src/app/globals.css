@@ -218,3 +218,10 @@ a.card:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--shin
 /* Bande des jours : on défile au doigt, sans barre visible. */
 .days { scrollbar-width: none; overscroll-behavior-x: contain; }
 .days::-webkit-scrollbar { display: none; }
+
+/* Pop-up de mise à jour. */
+.popup { margin: auto; width: min(24rem, calc(100vw - 2rem)); max-height: calc(100dvh - 4rem); overflow-y: auto; padding: 1.5rem; border: 1px solid var(--line); border-radius: 1.5rem; color: var(--ink); background: linear-gradient(170deg, var(--face), transparent 45%), var(--solid); box-shadow: inset 0 1px 0 var(--shine), 0 5px 0 var(--edge), 0 30px 60px var(--cast); }
+.popup::backdrop { background: rgb(0 0 0 / 0.65); backdrop-filter: blur(4px); }
+.popup[open] { animation: popup 0.35s cubic-bezier(0.2, 1.2, 0.4, 1); }
+@keyframes popup { from { opacity: 0; transform: perspective(900px) translateY(40px) rotateX(-18deg) scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .popup[open] { animation: none; } }

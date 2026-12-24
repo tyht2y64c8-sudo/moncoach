@@ -33,7 +33,6 @@ export async function StudentHome({ profile }: { profile: Profile }) {
   return (
     <>
       <div>
-        <p className="text-sm text-mute first-letter:uppercase">{formatDate(now, true)}</p>
         <h1>{s.welcome_message}</h1>
         <p className="mt-1 font-medium text-accent-ink">{details.data?.nickname || profile.full_name}</p>
       </div>

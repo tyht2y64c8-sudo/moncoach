@@ -34,8 +34,13 @@ export function HomeDays({ now, sessions, restMessage, items }: { now: string; s
   const short = `${DAYS[(new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7].slice(0, 3)} ${formatDate(day)}`;
   return (
     <>
-      {sessions.length > 0 && <section aria-label="Mes jours" className="space-y-3">
-        <div ref={strip} className="days relative -mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-2 pt-1">
+      <Wheel items={items} center={focus
+        ? { href: `/eleve/seance/${focus.id}`, top: isToday ? focus.title : `${short} · ${focus.title}`, main: focus.status === "faite" ? "✓ Faite" : focus.started ? "Reprendre" : focus.status === "jour" ? "Go !" : focus.status === "manquee" ? "À faire" : "Voir" }
+        : { href: "/eleve/programme", top: !sessions.length ? "Bientôt" : isToday ? "Aujourd'hui" : short, main: sessions.length ? "Repos" : "Prêt ?" }} />
+      <section aria-label="Mes jours" className="space-y-3">
+        <div className="flex min-h-11 items-center justify-between gap-3"><h2 aria-live="polite" className="first-letter:uppercase">{formatDate(day, true)}</h2>
+          {!isToday && <button type="button" className="btn-2" onClick={() => choose(now)}>Aujourd&apos;hui</button>}</div>
+        {sessions.length > 0 && <div ref={strip} className="days relative -mx-1 flex snap-x gap-1.5 overflow-x-auto px-1 pb-2 pt-1">
           {days.map((date, i) => {
             const of = sessions.filter((x) => x.date === date), done = of.length > 0 && of.every((x) => x.status === "faite"), on = date === day;
             return <button key={date} type="button" data-day={date} aria-pressed={on} aria-label={`${formatDate(date, true)} : ${of.length ? of.map((x) => x.title).join(", ") + (done ? ", faite" : "") : "repos"}`} onClick={() => choose(date)}
@@ -43,13 +48,8 @@ export function HomeDays({ now, sessions, restMessage, items }: { now: string; s
               <span className={`text-[11px] ${on ? "" : "text-mute"}`}>{DAYS[i % week].slice(0, 3)}</span><span className="text-sm font-bold tabular-nums">{Number(date.slice(8))}</span>
               <span aria-hidden className={`size-2 rounded-full ${!of.length ? "bg-transparent" : on ? "bg-on-accent" : done ? "bg-good" : of[0].status === "manquee" ? "bg-bad" : of[0].status === "avant" ? "bg-line" : "bg-accent"}`} /></button>;
           })}
-        </div>
-        {!isToday && <div className="flex min-h-11 items-center justify-between gap-3"><h2 aria-live="polite" className="first-letter:uppercase">{formatDate(day, true)}</h2>
-          <button type="button" className="btn-2" onClick={() => choose(now)}>Aujourd&apos;hui</button></div>}
-      </section>}
-      <Wheel items={items} center={focus
-        ? { href: `/eleve/seance/${focus.id}`, top: isToday ? focus.title : `${short} · ${focus.title}`, main: focus.status === "faite" ? "✓ Faite" : focus.started ? "Reprendre" : focus.status === "jour" ? "Go !" : focus.status === "manquee" ? "À faire" : "Voir" }
-        : { href: "/eleve/programme", top: !sessions.length ? "Bientôt" : isToday ? "Aujourd'hui" : short, main: sessions.length ? "Repos" : "Prêt ?" }} />
+        </div>}
+      </section>
       {mine.map((x) => (
         <section key={x.id} className="card space-y-4">
           <div className="flex items-start justify-between gap-3">

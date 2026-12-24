@@ -1,0 +1,24 @@
+/**
+ * Nouveautés annoncées dans l'application, la plus récente en premier.
+ * Ajouter une entrée à chaque modification publiée : c'est elle qui déclenche le pop-up.
+ * L'identifiant (date puis numéro) doit être plus grand que le précédent.
+ */
+type Note = { id: string; title: string; eleve: string[]; coach: string[] };
+export const NOTES: Note[] = [
+  {
+    id: "2026-12-24.1", title: "Ton application évolue",
+    eleve: [
+      "Fais défiler les jours sur l'accueil : touche un jour pour voir sa séance.",
+      "Pendant la séance, les exercices s'ouvrent un par un.",
+      "Choisis ta photo de fond et la couleur du texte dans Profil.",
+      "Nouveau menu circulaire et relief animé.",
+    ],
+    coach: [
+      "Alerte quand un élève a fini son programme.",
+      "Un dossier par élève, avec tout son suivi.",
+      "Tes élèves peuvent faire défiler leurs jours sur l'accueil.",
+      "Ce pop-up annonce les nouveautés, à toi et à tes élèves.",
+    ],
+  },
+];
+export const LATEST = NOTES[0].id;
