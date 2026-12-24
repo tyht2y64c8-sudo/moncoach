@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Calendar } from "@/components/calendar";
 import { today } from "@/lib/dates";
 import { type Event, calendarItems, countdown, eventDates, isPast } from "@/lib/events";
@@ -25,7 +26,8 @@ export default async function Page() {
         {next.map((e) => (
           <div key={e.id} className="card flex items-start justify-between gap-4">
             <div className="min-w-0"><p className="font-semibold">{e.title}</p><p className="text-sm text-mute">{[eventDates(e), e.location].filter(Boolean).join(" · ")}</p>
-              {e.notes && <p className="mt-2 whitespace-pre-line text-sm">{e.notes}</p>}</div>
+              {e.notes && <p className="mt-2 whitespace-pre-line text-sm">{e.notes}</p>}
+              {e.kind === "competition" && <Link className="link mt-3 inline-block" href={`/eleve/competition/${e.id}`}>Feuille de match</Link>}</div>
             <span className="shrink-0 text-xl font-extrabold text-accent-ink">{countdown(e, now)}</span>
           </div>
         ))}</section>}

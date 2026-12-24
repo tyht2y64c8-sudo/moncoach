@@ -5,7 +5,7 @@ import { DAYS, addDays, formatDate, mondayOf } from "@/lib/dates";
 import { type CalendarItem, KINDS } from "@/lib/events";
 import { StatusTag } from "./ui";
 
-const DOT = { faite: "bg-good", manquee: "bg-bad", jour: "bg-accent", avenir: "bg-mute" };
+const DOT = { faite: "bg-good", manquee: "bg-bad", avant: "bg-line", jour: "bg-accent", avenir: "bg-mute" };
 const covers = (i: CalendarItem, day: string) => i.date <= day && (i.end ?? i.date) >= day;
 const shift = (month: string, n: number) => { const [y, m] = month.split("-").map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
 

@@ -12,7 +12,7 @@ const ZONES = ["Europe/Paris", "Europe/Brussels", "Europe/Zurich", "Europe/Luxem
 export default async function Page() {
   await requireCoach();
   const s = await getSettings();
-  const toggles = [["show_progress", "Courbes de charge", s.show_progress], ["show_body_weight", "Suivi du poids du corps", s.show_body_weight], ["show_rpe", "RPE dans les programmes", s.show_rpe], ["show_tempo", "Tempo dans les programmes", s.show_tempo]] as const;
+  const toggles = [["show_progress", "Courbes de charge", s.show_progress], ["show_body_weight", "Suivi du poids du corps", s.show_body_weight], ["show_rpe", "RPE dans les programmes", s.show_rpe], ["show_tempo", "Tempo dans les programmes", s.show_tempo], ["show_checkin", "Forme du jour avant la séance", s.show_checkin], ["show_messages", "Messagerie coach / élève", s.show_messages], ["show_tools", "Outils (disques, échauffement, pourcentages)", s.show_tools], ["show_guides", "Guides", s.show_guides]] as const;
   return (
     <>
       <div><h1>Mon app</h1><p className="text-mute">Ces réglages s'appliquent tout de suite pour tous tes élèves.</p></div>
@@ -29,6 +29,10 @@ export default async function Page() {
         </section>
         <section className="card"><h2 className="mb-2">Rubriques affichées</h2>
           {toggles.map(([name, label, on]) => <label key={name} className="flex min-h-11 items-center gap-3"><input type="checkbox" name={name} defaultChecked={on} className="size-5 accent-accent" />{label}</label>)}
+        </section>
+        <section className="card space-y-4"><h2>Forme du jour</h2>
+          <p className="text-sm text-mute">L&apos;app propose à l&apos;élève d&apos;ajuster ses charges de renfo selon sa fatigue. Les mouvements de compétition ne changent jamais.</p>
+          <div className="grid grid-cols-2 gap-4"><Field label="Fatigue faible : + %" name="fatigue_up" type="number" min={0} max={20} defaultValue={s.fatigue_up} /><Field label="Fatigue élevée : − %" name="fatigue_down" type="number" min={0} max={40} defaultValue={s.fatigue_down} /></div>
         </section>
         <section className="card space-y-4"><h2>Réglages</h2>
           <label className="block"><span className="label">Fuseau horaire</span><select name="timezone" className="field" defaultValue={s.timezone}>{[...new Set([s.timezone, ...ZONES])].map((z) => <option key={z}>{z}</option>)}</select></label>

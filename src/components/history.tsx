@@ -1,8 +1,10 @@
+import { sendMessage } from "@/app/athlete-actions";
 import { FEELINGS, formatDate } from "@/lib/dates";
 import type { SetLog, WorkoutLog } from "@/lib/types";
+import { ActionForm } from "./form";
 import { Empty } from "./ui";
 
-export function History({ logs }: { logs: WorkoutLog[] }) {
+export function History({ logs, reply }: { logs: WorkoutLog[]; reply?: string }) {
   if (!logs.length) return <Empty>Aucune séance enregistrée pour le moment.</Empty>;
   return (
     <div className="space-y-3">
@@ -20,6 +22,7 @@ export function History({ logs }: { logs: WorkoutLog[] }) {
               {!byExercise.size && <li className="text-mute">Aucune série cochée.</li>}
             </ul>
             {l.comment && <blockquote className="mt-3 whitespace-pre-line border-t border-line pt-3">« {l.comment} »</blockquote>}
+            {reply && <div className="mt-3 border-t border-line pt-3"><ActionForm action={sendMessage.bind(null, reply, l.id)} submit="Envoyer mon retour" quiet reset className="space-y-2"><textarea name="body" rows={2} maxLength={4000} required className="field" aria-label={`Retour sur ${l.workout_title}`} placeholder="Ton retour sur cette séance" /></ActionForm></div>}
           </details>
         );
       })}

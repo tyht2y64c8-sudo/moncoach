@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ActionForm, Field } from "@/components/form";
 import { Empty } from "@/components/ui";
 import { addDays, mondayOf, today } from "@/lib/dates";
+import { LIFTS, LIFT_KEYS, type LiftRecord, maxes, num, total } from "@/lib/lifts";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import { inviteStudent } from "../actions";
@@ -11,12 +12,14 @@ export const metadata: Metadata = { title: "Élèves" };
 export default async function Page() {
   await requireCoach();
   const supabase = await db();
-  const [{ data, error }, { data: templates, error: e2 }, settings] = await Promise.all([
+  const [{ data, error }, { data: templates, error: e2 }, settings, { data: records, error: e3 }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, active").eq("role", "eleve").order("active", { ascending: false }).order("full_name"),
     supabase.from("programs").select("id, title").is("student_id", null).eq("archived", false).order("title"),
     getSettings(),
+    supabase.from("records").select("student_id, lift, kg"),
   ]);
-  if (error || e2) throw new Error((error ?? e2)!.message);
+  if (error || e2 || e3) throw new Error((error ?? e2 ?? e3)!.message);
+  const board = data.filter((p) => p.active).map((p) => ({ ...p, best: maxes((records as unknown as (LiftRecord & { student_id: string })[]).filter((r) => r.student_id === p.id)) })).filter((p) => total(p.best)).sort((a, b) => total(b.best) - total(a.best));
   const nextMonday = addDays(mondayOf(today(settings.timezone)), 7);
   return (
     <>
@@ -43,6 +46,10 @@ export default async function Page() {
           ))}
         </ul>
       )}
+      {board.length > 0 && <section className="space-y-3"><h2>Records de l&apos;équipe</h2>
+        <div className="card overflow-x-auto p-0"><table className="w-full text-sm tabular-nums"><thead><tr className="border-b border-line text-left text-mute"><th className="px-4 py-3 font-medium">Élève</th><th className="px-3 py-3 text-right font-medium">Total</th>{LIFT_KEYS.map((l) => <th key={l} className="px-3 py-3 text-right font-medium">{LIFTS[l]}</th>)}</tr></thead>
+          <tbody>{board.map((p) => <tr key={p.id} className="border-b border-line last:border-0"><th scope="row" className="px-4 py-3 text-left font-medium"><Link href={`/coach/eleves/${p.id}#records`}>{p.full_name}</Link></th><td className="px-3 py-3 text-right font-bold text-accent-ink">{num(total(p.best))}</td>{LIFT_KEYS.map((l) => <td key={l} className="px-3 py-3 text-right">{p.best[l] === undefined ? "—" : num(p.best[l])}</td>)}</tr>)}</tbody></table></div>
+        <p className="text-sm text-mute">Visible par toi seul. Charges en kg.</p></section>}
     </>
   );
 }

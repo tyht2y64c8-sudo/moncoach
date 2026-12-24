@@ -17,7 +17,7 @@ export const isPast = (e: Event, now: string) => (e.ends_on ?? e.starts_on) < no
 /** Réunit compétitions et séances. links : l'élève peut ouvrir ses séances. */
 export function calendarItems(events: Event[], sessions: Planned[], links = false): CalendarItem[] {
   return [
-    ...events.map((e): CalendarItem => ({ date: e.starts_on, end: e.ends_on ?? undefined, kind: e.kind, title: e.title, sub: e.location, notes: e.notes })),
+    ...events.map((e): CalendarItem => ({ date: e.starts_on, end: e.ends_on ?? undefined, kind: e.kind, title: e.title, sub: e.location, notes: e.notes, href: links && e.kind === "competition" ? `/eleve/competition/${e.id}` : undefined })),
     ...sessions.map((p): CalendarItem => ({ date: p.date, kind: "seance", title: p.workout.title, sub: p.program.title, status: p.status, href: links ? `/eleve/seance/${p.workout.id}` : undefined })),
   ];
 }

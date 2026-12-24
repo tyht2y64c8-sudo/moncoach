@@ -28,6 +28,17 @@ export async function saveLog(input: { workout: string; sets: SetInput[]; feelin
   return { ok: "Enregistré" };
 }
 
+export async function saveCheckin(_: ActionResult, d: FormData): Promise<ActionResult> {
+  const profile = await requireStudent();
+  if (!profile.health_consent) return { error: "Active d'abord ton accord santé dans ton profil." };
+  const [fatigue, sleep, joints] = ["fatigue", "sleep", "joints"].map((k) => Number(d.get(k)));
+  if (![fatigue, sleep, joints].every((v) => v === 1 || v === 2 || v === 3)) return { error: "Choisis une réponse sur chaque ligne." };
+  const { error } = await (await db()).from("checkins").upsert({ student_id: profile.id, day: today((await getSettings()).timezone), fatigue, sleep, joints, note: text(d, "note", 500) });
+  if (error) return fail(error);
+  revalidatePath("/eleve", "layout");
+  return { ok: "Forme enregistrée." };
+}
+
 export async function addWeight(_: ActionResult, d: FormData): Promise<ActionResult> {
   const profile = await requireStudent();
   if (!profile.health_consent) return { error: "Active d'abord ton accord santé dans ton profil." };

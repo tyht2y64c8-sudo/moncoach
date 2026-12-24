@@ -3,8 +3,8 @@ import type { Settings } from "@/lib/types";
 import { Nav } from "./nav";
 import { Logo } from "./ui";
 
-export function Shell({ settings, home, items, wide, children }: {
-  settings: Settings; home: string; items: { href: string; label: string }[]; wide?: boolean; children: React.ReactNode;
+export function Shell({ settings, home, items, wide, messages, children }: {
+  settings: Settings; home: string; items: { href: string; label: string }[]; wide?: boolean; messages?: { href: string; unread: number }; children: React.ReactNode;
 }) {
   const width = wide ? "max-w-5xl" : "max-w-2xl";
   return (
@@ -14,7 +14,13 @@ export function Shell({ settings, home, items, wide, children }: {
           <Link href={home} className="flex min-h-11 min-w-0 items-center gap-2 font-bold">
             <Logo name={settings.app_name} version={settings.updated_at} /> <span className="truncate">{settings.app_name}</span>
           </Link>
-          <Nav items={items} />
+          <div className="flex items-center gap-1">
+            <Nav items={items} />
+            {messages && <Link href={messages.href} aria-label={messages.unread ? `Messages, ${messages.unread} non lu${messages.unread > 1 ? "s" : ""}` : "Messages"} className="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-field">
+              <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /></svg>
+              {messages.unread > 0 && <span aria-hidden className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs font-bold leading-5 text-on-accent">{messages.unread > 9 ? "9+" : messages.unread}</span>}
+            </Link>}
+          </div>
         </div>
       </header>
       <main className={`mx-auto ${width} space-y-8 px-4 pb-32 pt-4 md:pb-12`}>{children}</main>

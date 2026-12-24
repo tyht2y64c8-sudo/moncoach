@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
 import { isUuid } from "@/lib/actions-util";
+import { getRecords } from "@/lib/athlete";
+import { today } from "@/lib/dates";
+import { maxes } from "@/lib/lifts";
 import { getSettings, requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import type { SetLog, Workout, WorkoutLog } from "@/lib/types";
@@ -10,10 +13,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const [profile, s] = await Promise.all([requireStudent(), getSettings()]);
   if (!isUuid(id)) notFound();
   const supabase = await db();
-  const [{ data: workout, error }, { data: logs, error: logError }] = await Promise.all([
+  const [{ data: workout, error }, { data: logs, error: logError }, records, checkin] = await Promise.all([
     supabase.from("workouts").select("*, workout_exercises(*, exercises(*))").eq("id", id).maybeSingle(),
     supabase.from("workout_logs").select("*, set_logs(*)").eq("student_id", profile.id)
       .order("performed_on", { ascending: false }).order("updated_at", { ascending: false }).limit(40),
+    getRecords(profile.id),
+    supabase.from("checkins").select("fatigue").eq("student_id", profile.id).eq("day", today(s.timezone)).maybeSingle(),
   ]);
   if (error || logError) throw new Error((error ?? logError)!.message);
   if (!workout) notFound();
@@ -35,5 +40,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       }
     }
   }
-  return <Session userId={profile.id} workout={workout as unknown as Workout} log={log} previous={previous} settings={s} />;
+  return <Session userId={profile.id} workout={workout as unknown as Workout} log={log} previous={previous} settings={s} best={maxes(records)} fatigue={s.show_checkin ? checkin.data?.fatigue ?? null : null} />;
 }

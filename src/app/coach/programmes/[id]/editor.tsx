@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { DAYS, addDays, formatDate, isDate, mondayOf } from "@/lib/dates";
+import { type Maxes, LIFTS } from "@/lib/lifts";
+import { bump, isPercent, percentToKg } from "@/lib/sets";
 import type { Exercise, Program, Settings } from "@/lib/types";
 import { saveExercise, saveProgram } from "../../actions";
 
@@ -24,7 +26,7 @@ const copyDay = (d: Day): Day => ({ ...d, id: uid(), done: false, exercises: d.e
 const copyWeek = (w: Week): Week => ({ ...w, id: uid(), workouts: w.workouts.map(copyDay) });
 const swap = <T,>(list: T[], i: number, j: number) => { const n = [...list]; [n[i], n[j]] = [n[j], n[i]]; return n; };
 
-export function Editor({ program, library, settings }: { program: Program; library: Exercise[]; settings: Settings }) {
+export function Editor({ program, library, settings, best }: { program: Program; library: Exercise[]; settings: Settings; best: Maxes }) {
   const [tree, setTree] = useState(() => toTree(program));
   const [current, setCurrent] = useState(0);
   const [extra, setExtra] = useState<Exercise[]>([]);
@@ -72,6 +74,11 @@ export function Editor({ program, library, settings }: { program: Program; libra
     setSaving(false); setMessage(r);
     if (r.ok && sent === version.current) setDirty(false);
   };
+  /** Monte ou baisse les charges chiffrées de la semaine. +kg s'applique aux mouvements choisis. */
+  const adjust = (kg: number, only: "lift" | "other" | "all") => setWeek({ workouts: week.workouts.map((d) => (d.done ? d : { ...d, exercises: d.exercises.map((e) => {
+    const lift = exercises.find((x) => x.id === e.exercise_id)?.lift;
+    return only === "all" || (only === "lift") === Boolean(lift) ? { ...e, load: bump(e.load, kg) } : e;
+  }) })) });
   const removeDay = (d: Day) => {
     if (d.done && !window.confirm("L'élève a déjà commencé cette séance. La retirer du programme ? Son historique est conservé.")) return;
     setWeek({ workouts: week.workouts.filter((x) => x.id !== d.id) });
@@ -95,6 +102,7 @@ export function Editor({ program, library, settings }: { program: Program; libra
           <li><b>Vague ou montée</b> : 3 séries, « 5 / 3 / 1 » dans Reps et « 100 / 107,5 / 115 kg » dans Charge. Chaque série a ses propres valeurs.</li>
           <li><b>Exercice libre</b> : 1 série et « Libre » dans Reps. L&apos;élève ajoute ses séries.</li>
           <li><b>Poids du corps</b> : « PDC » dans Charge. <b>Lesté</b> : « +10 kg ».</li>
+          <li><b>Pourcentage</b> : « 80 % » ou « 70 / 80 / 90 % » dans Charge, sur un exercice relié à un mouvement de compétition. Chaque élève voit ses kilos, calculés sur son record.</li>
         </ul></details>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Semaines">
@@ -108,6 +116,7 @@ export function Editor({ program, library, settings }: { program: Program; libra
           <button type="button" className="btn-2" onClick={() => { update({ ...tree, weeks: [...tree.weeks.slice(0, current + 1), copyWeek(week), ...tree.weeks.slice(current + 1)] }); setCurrent(current + 1); }}>Dupliquer la semaine</button>
           {tree.weeks.length > 1 && <button type="button" className="btn-2 text-bad" onClick={removeWeek}>Retirer</button>}
         </div>
+        <Adjust onApply={adjust} />
         <input className="field" placeholder="Consigne de la semaine (facultatif)" aria-label="Consigne de la semaine" value={week.note} onChange={(e) => setWeek({ note: e.target.value })} />
 
         {week.workouts.map((d) => (
@@ -135,6 +144,10 @@ export function Editor({ program, library, settings }: { program: Program; libra
                     <NumberCell label="Repos (s)" value={e.rest_seconds} min={0} max={1800} onChange={(rest_seconds) => setItem(d, e.id, { rest_seconds })} />
                     {settings.show_rpe && cell("RPE", "rpe", "8")}{settings.show_tempo && cell("Tempo", "tempo", "3-1-1")}
                   </div>
+                  {isPercent(e.load) && (() => {
+                    const lift = exercises.find((x) => x.id === e.exercise_id)?.lift, kg = lift && percentToKg(e.load, best[lift]);
+                    return <p className="text-sm text-mute">{!lift ? "Relie cet exercice à un mouvement de compétition dans Exercices pour convertir les %." : kg ? `= ${kg} (max ${LIFTS[lift].toLowerCase()} ${best[lift]?.toLocaleString("fr-FR")} kg)` : program.student_id ? `Ajoute son record de ${LIFTS[lift].toLowerCase()} pour voir les kilos.` : "Converti en kilos pour chaque élève."}</p>;
+                  })()}
                   <input className="field" placeholder="Commentaire (facultatif)" aria-label="Commentaire" value={e.comment} onChange={(ev) => setItem(d, e.id, { comment: ev.target.value })} />
                 </div>
               );
@@ -163,6 +176,20 @@ export function Editor({ program, library, settings }: { program: Program; libra
 
 function Options({ groups, exercises }: { groups: string[]; exercises: Exercise[] }) {
   return groups.map((g) => <optgroup key={g} label={g || "Autres"}>{exercises.filter((e) => e.muscle === g).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>);
+}
+
+function Adjust({ onApply }: { onApply: (kg: number, only: "lift" | "other" | "all") => void }) {
+  const [kg, setKg] = useState("2,5"), [only, setOnly] = useState<"lift" | "other" | "all">("lift");
+  const n = parseFloat(kg.replace(",", ".")), ok = n > 0 && n <= 100;
+  return (
+    <details className="card"><summary className="font-medium">Ajuster les charges de la semaine</summary>
+      <div className="mt-4 space-y-3">
+        <div className="grid grid-cols-[6rem_1fr] gap-3"><label><span className="label">Kilos</span><input className="field" inputMode="decimal" value={kg} onChange={(e) => setKg(e.target.value)} /></label>
+          <label><span className="label">Sur</span><select className="field" value={only} onChange={(e) => setOnly(e.target.value as typeof only)}><option value="lift">Mouvements de compétition</option><option value="other">Renfo</option><option value="all">Tout</option></select></label></div>
+        <div className="grid grid-cols-2 gap-2"><button type="button" className="btn-2" disabled={!ok} onClick={() => onApply(-n, only)}>− {kg} kg</button><button type="button" className="btn-2" disabled={!ok} onClick={() => onApply(n, only)}>+ {kg} kg</button></div>
+        <p className="text-sm text-mute">Astuce : duplique la semaine, puis ajoute 2,5 kg. PDC, % et « Libre » ne changent pas, les séances déjà commencées non plus.</p>
+      </div></details>
+  );
 }
 
 /** Laisse vider le champ pendant la frappe, puis borne la valeur. */

@@ -58,3 +58,20 @@
 /* Écrans de connexion : décor bien visible, le texte est dans une carte. */
 [data-theme="sombre"] > body:has(> .gate) { --voile: 0.1; }
 @media print { [data-theme="sombre"] > body > .decor { display: none; } }
+
+/* Carte d'athlète et trophées. */
+@layer components {
+  .athlete { @apply relative overflow-hidden rounded-3xl border border-line bg-solid p-5; }
+  /* Disque calibré en filigrane. */
+  .athlete::before {
+    content: ""; position: absolute; right: -6.5rem; top: -7.5rem; width: 17rem; height: 17rem; border-radius: 50%; opacity: 0.16;
+    background: radial-gradient(circle, transparent 0 9%, var(--accent) 9.5% 24%, transparent 24.5% 27%, var(--accent) 27.5% 60%, transparent 60.5% 63%, var(--accent) 63.5% 70%, transparent 70.5%);
+  }
+  .trophy {
+    display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%;
+    background: radial-gradient(circle, #17171a 0 46%, #d9d9de 47% 50%, var(--disc) 51% 84%, rgb(0 0 0 / 0.35) 85% 88%, var(--disc) 89%);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+  }
+  .trophy > span { color: #ffffff; font-size: 0.75rem; font-weight: 800; }
+  .trophy-off { filter: grayscale(1); opacity: 0.35; box-shadow: none; }
+}

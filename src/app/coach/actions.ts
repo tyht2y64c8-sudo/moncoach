@@ -7,6 +7,7 @@ import base from "@/lib/exercices-base.json";
 import { fail, isUuid, text } from "@/lib/actions-util";
 import { isDate, mondayOf } from "@/lib/dates";
 import { KINDS } from "@/lib/events";
+import { LIFTS, LIFT_KEYS } from "@/lib/lifts";
 import { getSettings, requireCoach } from "@/lib/session";
 import { admin, db } from "@/lib/supabase";
 import type { ActionResult, Exercise } from "@/lib/types";
@@ -114,7 +115,7 @@ export async function saveStudent(id: string, _: ActionResult, d: FormData): Pro
   const name = text(d, "name", 120);
   if (!name) return { error: "Le nom est obligatoire." };
   const now = new Date().toISOString();
-  const details = { student_id: id, objective: text(d, "objective"), level: text(d, "level", 200), updated_at: now, ...(d.has("injuries") ? { injuries: text(d, "injuries") } : {}) };
+  const details = { student_id: id, objective: text(d, "objective"), level: text(d, "level", 200), nickname: text(d, "nickname", 60), weight_class: text(d, "weight_class", 20), updated_at: now, ...(d.has("injuries") ? { injuries: text(d, "injuries") } : {}) };
   const results = [
     await supabase.from("profiles").update({ full_name: name }).eq("id", id),
     await supabase.from("student_details").upsert(details),
@@ -150,11 +151,63 @@ export async function deleteEvent(student: string, id: string, _: ActionResult, 
   return { ok: "Date supprimée." };
 }
 
+// ───────────── Objectifs, guides, message à tous ─────────────
+
+export async function saveGoals(student: string, _: ActionResult, d: FormData): Promise<ActionResult> {
+  if (!(await findStudent(student))) return { error: "Élève introuvable." };
+  const rows = [], empty = [];
+  for (const lift of LIFT_KEYS) {
+    const raw = text(d, lift, 10).replace(",", "."), kg = Number(raw);
+    if (!raw) { empty.push(lift); continue; }
+    if (!(kg >= 0 && kg <= 600)) return { error: `${LIFTS[lift]} : charge invalide.` };
+    rows.push({ student_id: student, lift, kg });
+  }
+  const table = (await db()).from("goals");
+  const results = [rows.length ? await table.upsert(rows) : null, empty.length ? await table.delete().eq("student_id", student).in("lift", empty) : null];
+  const bad = results.find((r) => r?.error)?.error;
+  if (bad) return fail(bad);
+  refresh();
+  return { ok: "Objectifs enregistrés." };
+}
+
+export async function saveGuide(id: string | null, _: ActionResult, d: FormData): Promise<ActionResult> {
+  await requireCoach();
+  const row = { title: text(d, "title", 120), category: text(d, "category", 60), body: text(d, "body", 20000), position: Math.min(999, Math.max(1, Number(text(d, "position", 3)) || 1)), published: d.has("published"), updated_at: new Date().toISOString() };
+  if (!row.title) return { error: "Donne un titre." };
+  const table = (await db()).from("guides");
+  const { error } = await (id ? table.update(row).eq("id", id) : table.insert(row));
+  if (error) return fail(error);
+  refresh();
+  return { ok: id ? "Guide enregistré." : "Guide ajouté." };
+}
+
+export async function deleteGuide(id: string, _: ActionResult, _d: FormData): Promise<ActionResult> {
+  await requireCoach();
+  const { error } = await (await db()).from("guides").delete().eq("id", id);
+  if (error) return fail(error);
+  refresh();
+  return { ok: "Guide supprimé." };
+}
+
+export async function broadcast(_: ActionResult, d: FormData): Promise<ActionResult> {
+  await requireCoach();
+  const body = text(d, "body");
+  if (!body) return { error: "Écris ton message." };
+  const supabase = await db();
+  const { data, error } = await supabase.from("profiles").select("id").eq("role", "eleve").eq("active", true);
+  if (error) return fail(error);
+  if (!data.length) return { error: "Tu n'as pas encore d'élève actif." };
+  const { error: e2 } = await supabase.from("messages").insert(data.map((p) => ({ student_id: p.id, from_coach: true, body })));
+  if (e2) return fail(e2, "Le message n'est pas parti. Réessaie.");
+  refresh();
+  return { ok: `Message envoyé à ${data.length} élève${data.length > 1 ? "s" : ""}.` };
+}
+
 // ───────────── Exercices ─────────────
 
 export async function saveExercise(id: string | null, _: ActionResult, d: FormData): Promise<ActionResult & { exercise?: Exercise }> {
   await requireCoach();
-  const row = { name: text(d, "name", 120), muscle: text(d, "muscle", 60), instructions: text(d, "instructions"), video_url: text(d, "video_url", 500) };
+  const row = { name: text(d, "name", 120), muscle: text(d, "muscle", 60), instructions: text(d, "instructions"), video_url: text(d, "video_url", 500), lift: LIFT_KEYS.find((l) => l === d.get("lift")) ?? null };
   if (!row.name) return { error: "Le nom est obligatoire." };
   if (row.video_url && !/^https?:\/\//i.test(row.video_url)) return { error: "Le lien vidéo doit commencer par https://" };
   const table = (await db()).from("exercises");
@@ -174,7 +227,7 @@ export async function deleteExercise(id: string, _: ActionResult, _d: FormData):
 
 export async function addBaseExercises(_: ActionResult, _d: FormData): Promise<ActionResult> {
   await requireCoach();
-  const { error } = await (await db()).from("exercises").insert(base.map(([name, muscle, instructions]) => ({ name, muscle, instructions })));
+  const { error } = await (await db()).from("exercises").insert(base.map(([name, muscle, instructions]) => ({ name, muscle, instructions, lift: LIFT_KEYS.find((l) => LIFTS[l] === name) ?? null })));
   if (error) return fail(error);
   refresh();
   return { ok: "Exercices ajoutés." };
@@ -244,6 +297,8 @@ export async function deleteProgram(id: string, _: ActionResult, _d: FormData): 
 
 // ───────────── Personnalisation ─────────────
 
+const percent = (d: FormData, key: string, max: number) => Math.min(max, Math.max(0, Math.round(Number(text(d, key, 3))) || 0));
+
 export async function saveSettings(_: ActionResult, d: FormData): Promise<ActionResult> {
   await requireCoach();
   const app_name = text(d, "app_name", 40), accent = text(d, "accent", 7), timezone = text(d, "timezone", 60);
@@ -265,6 +320,8 @@ export async function saveSettings(_: ActionResult, d: FormData): Promise<Action
     tagline: text(d, "tagline", 120), welcome_message: text(d, "welcome_message", 200), rest_day_message: text(d, "rest_day_message", 300),
     finish_message: text(d, "finish_message", 200), privacy_text: text(d, "privacy_text", 10000),
     show_progress: d.has("show_progress"), show_body_weight: d.has("show_body_weight"), show_rpe: d.has("show_rpe"), show_tempo: d.has("show_tempo"),
+    show_checkin: d.has("show_checkin"), show_messages: d.has("show_messages"), show_tools: d.has("show_tools"), show_guides: d.has("show_guides"),
+    fatigue_up: percent(d, "fatigue_up", 20), fatigue_down: percent(d, "fatigue_down", 40),
     ...(logo ? { logo_png: logo === "supprimer" ? null : logo } : {}), updated_at: new Date().toISOString(),
   }).eq("id", 1);
   if (error) return fail(error);

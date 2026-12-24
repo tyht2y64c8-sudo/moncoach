@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, Field } from "@/components/form";
 import { isUuid } from "@/lib/actions-util";
+import { getRecords } from "@/lib/athlete";
 import { today } from "@/lib/dates";
+import { maxes } from "@/lib/lifts";
 import { TREE } from "@/lib/program";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -30,7 +32,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <>
       <div><Link href={owner ? `/coach/eleves/${p.student_id}` : "/coach/programmes"} className="text-sm text-mute">← {owner ?? "Programmes"}</Link>
         <p className="mt-2 text-sm text-mute">{owner ? `Programme personnel de ${owner}` : "Modèle : le modifier ne change pas les programmes déjà assignés."}{p.archived && " · Archivé"}</p></div>
-      <Editor key={p.id} program={p} library={exercises.data as Exercise[]} settings={s} />
+      <Editor key={p.id} program={p} library={exercises.data as Exercise[]} settings={s} best={p.student_id ? maxes(await getRecords(p.student_id)) : {}} />
       <div className="grid items-start gap-4 md:grid-cols-2">
         <details className="card"><summary className="font-semibold">Assigner à un élève</summary><div className="mt-4">
           <ActionForm action={assignProgram} submit="Assigner une copie">

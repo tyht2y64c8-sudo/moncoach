@@ -1,8 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { addRecord } from "@/app/athlete-actions";
+import { ActionForm } from "@/components/form";
+import { Plates } from "@/components/plates";
 import { rest } from "@/components/ui";
-import { FEELINGS } from "@/lib/dates";
+import { FEELINGS, today } from "@/lib/dates";
+import { LIFTS, LIFT_KEYS, type Maxes, num } from "@/lib/lifts";
 import { isEmom, isFree, prescription, target } from "@/lib/sets";
 import type { SetLog, Settings, Workout, WorkoutLog } from "@/lib/types";
 import { saveLog } from "../../actions";
@@ -13,7 +17,7 @@ type Draft = { rows: Row[]; feeling: number | null; comment: string; finished: b
 const toNumber = (v: string) => { const n = parseFloat(v.replace(",", ".")); return Number.isFinite(n) ? n : null; };
 const show = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n).replace(".", ","));
 
-function initial(workout: Workout, log: WorkoutLog | null, previous: Record<string, SetLog[]>): Draft {
+function initial(workout: Workout, log: WorkoutLog | null, previous: Record<string, SetLog[]>, best: Maxes): Draft {
   const rows = workout.workout_exercises.flatMap((e) => {
     // Exercice libre : on retrouve aussi les séries ajoutées par l'élève.
     const count = isFree(e) ? Math.max(e.sets, ...(log?.set_logs ?? []).filter((s) => s.workout_exercise_id === e.id).map((s) => s.set_number)) : e.sets;
@@ -21,22 +25,23 @@ function initial(workout: Workout, log: WorkoutLog | null, previous: Record<stri
       const saved = log?.set_logs.find((s) => s.workout_exercise_id === e.id && s.set_number === i + 1);
       if (saved) return { we: e.id, n: i + 1, reps: show(saved.reps), kg: show(saved.load_kg), done: saved.done };
       const last = previous[e.exercise_id]?.find((s) => s.set_number === i + 1);
-      const t = target(e, i + 1);
-      return { we: e.id, n: i + 1, reps: t.reps, kg: t.kg ?? (t.bodyweight ? "" : show(last?.load_kg)), done: false };
+      const t = target(e, i + 1, best);
+      return { we: e.id, n: i + 1, reps: t.reps, kg: t.kg ?? (t.blank ? "" : show(last?.load_kg)), done: false };
     });
   });
   return { rows, feeling: log?.feeling ?? null, comment: log?.comment ?? "", finished: Boolean(log?.finished_at) };
 }
 
-export function Session({ userId, workout, log, previous, settings }: {
-  userId: string; workout: Workout; log: WorkoutLog | null; previous: Record<string, SetLog[]>; settings: Settings;
+export function Session({ userId, workout, log, previous, settings, best, fatigue }: {
+  userId: string; workout: Workout; log: WorkoutLog | null; previous: Record<string, SetLog[]>; settings: Settings; best: Maxes; fatigue: number | null;
 }) {
   const key = `seance:${userId}:${workout.id}`;
-  const [draft, setDraft] = useState(() => initial(workout, log, previous));
+  const [draft, setDraft] = useState(() => initial(workout, log, previous, best));
   const [sync, setSync] = useState<"ok" | "saving" | "error" | "idle">("idle");
   const [message, setMessage] = useState("");
   const [timer, setTimer] = useState<{ end: number; total: number } | null>(null);
   const [emom, setEmom] = useState<{ start: number; minutes: number; name: string; audio: AudioContext | null } | null>(null);
+  const [adapted, setAdapted] = useState(false);
   const latest = useRef(draft);
   const version = useRef(0);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
@@ -92,6 +97,7 @@ export function Session({ userId, workout, log, previous, settings }: {
     return () => window.removeEventListener("online", push);
   }, [key, change, push, workout.workout_exercises]);
 
+  useEffect(() => { try { setAdapted(localStorage.getItem(`${key}:forme`) === "1"); } catch { /* stockage indisponible */ } }, [key]);
   useEffect(() => {
     if (sync !== "error") return;
     const t = setTimeout(push, 15000);
@@ -114,6 +120,19 @@ export function Session({ userId, workout, log, previous, settings }: {
 
   const exercises = [...workout.workout_exercises].sort((a, b) => a.position - b.position);
   const doneCount = draft.rows.filter((r) => r.done).length;
+  // Forme du jour : ajuste seulement les exercices de renfo, jamais les mouvements de compétition.
+  const percent = fatigue === 1 ? settings.fatigue_up : fatigue === 3 ? -settings.fatigue_down : 0;
+  const light = (r: Row) => !r.done && Boolean(toNumber(r.kg)) && exercises.some((e) => e.id === r.we && !e.exercises.lift);
+  const adapt = () => {
+    change({ ...latest.current, rows: latest.current.rows.map((r) => (light(r) ? { ...r, kg: show(Math.round(toNumber(r.kg)! * (1 + percent / 100) * 2) / 2) } : r)) });
+    setAdapted(true); try { localStorage.setItem(`${key}:forme`, "1"); } catch { /* stockage indisponible */ }
+  };
+  const lifted = draft.rows.reduce((s, r) => s + (r.done ? (toNumber(r.reps) ?? 0) * (toNumber(r.kg) ?? 0) : 0), 0);
+  // Record battu : une rep validée plus lourde que le max connu.
+  const beaten = LIFT_KEYS.flatMap((l) => {
+    const top = Math.max(0, ...draft.rows.filter((r) => r.done && (toNumber(r.reps) ?? 0) >= 1 && exercises.some((e) => e.id === r.we && e.exercises.lift === l)).map((r) => toNumber(r.kg) ?? 0));
+    return best[l] !== undefined && top > best[l] ? [{ lift: l, kg: top }] : [];
+  });
   return (
     <>
       <div>
@@ -123,18 +142,25 @@ export function Session({ userId, workout, log, previous, settings }: {
           <span>{doneCount} / {draft.rows.length} séries</span>
           <span>{{ ok: "✓ Enregistré", saving: "Enregistrement…", error: "Non envoyé", idle: "" }[sync]}</span>
         </div>
+        <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-field"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${draft.rows.length ? (doneCount / draft.rows.length) * 100 : 0}%` }} /></div>
         {message && <p className="mt-2 text-sm text-bad">{message}</p>}
         {workout.notes && <p className="mt-3 whitespace-pre-line">{workout.notes}</p>}
       </div>
 
+      {percent !== 0 && !draft.finished && (adapted ? <p className="text-sm text-mute">✓ Charges de renfo adaptées à ta forme ({percent > 0 && "+"}{percent} %).</p> : draft.rows.some(light) && (
+        <section className="card flex flex-wrap items-center justify-between gap-3"><p className="min-w-0 flex-1 basis-48 text-sm">{percent < 0 ? "Fatigue élevée aujourd'hui : allège ton renfo." : "Tu es en forme : tu peux charger un peu plus ton renfo."} <span className="text-mute">Les mouvements de compétition ne changent pas.</span></p>
+          <button type="button" className="btn-2" onClick={adapt}>{percent > 0 && "+"}{percent} % sur le renfo</button></section>
+      ))}
+
       {exercises.map((e) => {
+        const mine = draft.rows.filter((r) => r.we === e.id), next = toNumber((mine.find((r) => !r.done) ?? mine[mine.length - 1])?.kg ?? "");
         const last = previous[e.exercise_id];
         const details = [e.rest_seconds > 0 && `Repos ${rest(e.rest_seconds)}`, settings.show_rpe && e.rpe && `RPE ${e.rpe}`, settings.show_tempo && e.tempo && `Tempo ${e.tempo}`].filter(Boolean);
         return (
           <section key={e.id} className="card space-y-3">
             <div>
               <h2>{e.exercises.name}</h2>
-              <p className="font-medium text-accent-ink">{prescription(e)}</p>
+              <p className="font-medium text-accent-ink">{prescription(e, best)}</p>
               {details.length > 0 && <p className="text-sm text-mute">{details.join(" · ")}</p>}
               {e.comment && <p className="mt-1 whitespace-pre-line text-sm">{e.comment}</p>}
               {last && <p className="mt-1 text-sm text-mute">Dernière fois : {last.sort((a, b) => a.set_number - b.set_number).map((x) => `${x.reps ?? "?"}${x.load_kg ? ` × ${show(x.load_kg)} kg` : " reps"}`).join(", ")}</p>}
@@ -145,6 +171,7 @@ export function Session({ userId, workout, log, previous, settings }: {
                 {e.exercises.video_url && <a className="link mt-2 inline-block" href={e.exercises.video_url} target="_blank" rel="noreferrer">Voir la vidéo</a>}
               </details>
             )}
+            {e.exercises.lift && Boolean(next) && <details className="text-sm"><summary className="py-1 text-mute">Disques pour {num(next!)} kg</summary><div className="mt-2"><Plates kg={next!} bar={e.exercises.lift === "squat" ? 20 : 0} /></div></details>}
             {isEmom(e) && <button type="button" className="btn-2 w-full" disabled={Boolean(emom)} onClick={() => startEmom(e.sets, e.exercises.name)}>Lancer le chrono EMOM ({e.sets} min)</button>}
             <div className="space-y-2">
               <div className="grid grid-cols-[2rem_1fr_1fr_3rem] gap-2 text-sm text-mute" aria-hidden><span>{isEmom(e) ? "Min" : "Série"}</span><span className="pl-3">Kg</span><span className="pl-3">Reps</span><span /></div>
@@ -179,13 +206,20 @@ export function Session({ userId, workout, log, previous, settings }: {
           <textarea className="field" rows={3} maxLength={4000} value={draft.comment} onChange={(e) => change({ ...latest.current, comment: e.target.value })} />
         </label>
         {draft.finished
-          ? <p className="font-semibold text-good">✓ {settings.finish_message}</p>
+          ? <div className="space-y-2"><p className="text-lg font-semibold text-good">✓ {settings.finish_message}</p>
+              <p className="text-sm text-mute">{doneCount} série{doneCount > 1 && "s"} validée{doneCount > 1 && "s"}{lifted > 0 && ` · ${num(Math.round(lifted))} kg soulevés`}</p></div>
           : <button type="button" className="btn w-full" onClick={() => {
               const left = draft.rows.length - doneCount;
               if (left && !window.confirm(`${left} série${left > 1 ? "s ne sont pas cochées" : " n'est pas cochée"}. Terminer quand même ?`)) return;
               setTimer(null); setEmom(null); change({ ...latest.current, finished: true }, true);
             }}>Terminer la séance</button>}
       </section>
+      {draft.finished && beaten.map((b) => (
+        <section key={b.lift} className="athlete space-y-3"><p className="relative text-sm font-semibold text-accent-ink">Nouveau record</p>
+          <p className="relative text-3xl font-extrabold">{LIFTS[b.lift]} · {num(b.kg)} kg</p>
+          <p className="relative text-sm text-mute">Ancien record : {num(best[b.lift]!)} kg. Vérifie la charge avant de valider : tes pourcentages en dépendent.</p>
+          <ActionForm className="relative space-y-2" action={addRecord.bind(null, userId)} submit="Valider ce record"><input type="hidden" name="lift" value={b.lift} /><input type="hidden" name="kg" value={b.kg} /><input type="hidden" name="date" value={log?.performed_on ?? today(settings.timezone)} /><input type="hidden" name="note" value={workout.title.slice(0, 200)} /></ActionForm></section>
+      ))}
       {emom && <EmomTimer key={emom.start} {...emom} onClose={() => setEmom(null)} />}
       {timer && <RestTimer key={timer.end} timer={timer} onClose={() => setTimer(null)} onAdd={() => setTimer({ end: Math.max(timer.end, Date.now()) + 15000, total: timer.total + 15 })} />}
     </>

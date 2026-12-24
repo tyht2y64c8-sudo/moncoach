@@ -1,12 +1,13 @@
 import { addDays } from "./dates";
 import type { Program, Week, Workout } from "./types";
 
-export type Status = "faite" | "manquee" | "jour" | "avenir";
+export type Status = "faite" | "manquee" | "avant" | "jour" | "avenir";
 export type Planned = { workout: Workout; week: Week; program: Program; date: string; status: Status };
 
 /** Déroule un programme assigné en séances datées, dans l'ordre. */
 export function schedule(program: Program, today: string): Planned[] {
   if (!program.start_date) return [];
+  const given = program.created_at.slice(0, 10);
   return [...program.program_weeks]
     .sort((a, b) => a.position - b.position)
     .flatMap((week) =>
@@ -15,7 +16,8 @@ export function schedule(program: Program, today: string): Planned[] {
         .map((workout) => {
           const date = addDays(program.start_date!, (week.position - 1) * 7 + workout.day - 1);
           const status: Status = workout.workout_logs.some((l) => l.finished_at)
-            ? "faite" : date < today ? "manquee" : date === today ? "jour" : "avenir";
+            ? "faite" : date < today ? (date < given ? "avant" : "manquee") // programme donné en cours de route
+            : date === today ? "jour" : "avenir";
           return { workout, week, program, date, status };
         }),
     );

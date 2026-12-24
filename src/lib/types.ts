@@ -1,3 +1,5 @@
+import type { Lift } from "./lifts";
+
 export type Profile = {
   id: string;
   role: "coach" | "eleve";
@@ -20,10 +22,16 @@ export type Settings = {
   show_body_weight: boolean;
   show_rpe: boolean;
   show_tempo: boolean;
+  show_checkin: boolean;
+  show_messages: boolean;
+  show_tools: boolean;
+  show_guides: boolean;
+  fatigue_up: number;
+  fatigue_down: number;
   privacy_text: string;
   updated_at: string;
 };
-export type Exercise = { id: string; name: string; muscle: string; instructions: string; video_url: string };
+export type Exercise = { id: string; name: string; muscle: string; instructions: string; video_url: string; lift: Lift | null };
 export type WorkoutExercise = {
   id: string;
   exercise_id: string;
@@ -74,6 +82,10 @@ export type Program = {
   student_id: string | null;
   start_date: string | null;
   archived: boolean;
+  created_at: string;
   program_weeks: Week[];
 };
+export type Checkin = { student_id: string; day: string; fatigue: number; sleep: number; joints: number; note: string };
+export type Message = { id: string; student_id: string; from_coach: boolean; body: string; created_at: string; read_at: string | null; workout_logs: { workout_title: string; performed_on: string } | null };
+export type Guide = { id: string; title: string; category: string; body: string; position: number; published: boolean };
 export type ActionResult = { ok?: string; error?: string; link?: string };

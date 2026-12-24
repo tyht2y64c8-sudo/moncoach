@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LiftBoard, Trophies } from "@/components/athlete";
 import { ActionForm, Field } from "@/components/form";
 import { History } from "@/components/history";
 import { LineChart } from "@/components/line-chart";
 import { ProgressCharts } from "@/components/progress";
+import { Volume } from "@/components/volume";
+import { getGoals, getRecords, getStatLogs } from "@/lib/athlete";
+import { maxes } from "@/lib/lifts";
+import { badges, stats } from "@/lib/stats";
 import { today } from "@/lib/dates";
 import { getSettings, requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -14,15 +19,20 @@ export const metadata: Metadata = { title: "Mes progrès" };
 export default async function Page() {
   const [profile, s] = await Promise.all([requireStudent(), getSettings()]);
   const supabase = await db();
-  const [logs, weights] = await Promise.all([
+  const [logs, weights, records, goals, light] = await Promise.all([
     supabase.from("workout_logs").select("*, set_logs(*)").eq("student_id", profile.id).order("performed_on", { ascending: false }).limit(200),
     supabase.from("body_weights").select("measured_on, kg").eq("student_id", profile.id).order("measured_on", { ascending: false }).limit(400),
+    getRecords(profile.id), getGoals(profile.id), getStatLogs(profile.id),
   ]);
   if (logs.error || weights.error) throw new Error((logs.error ?? weights.error)!.message);
   const list = logs.data as unknown as WorkoutLog[];
+  const numbers = stats(light, today(s.timezone));
   return (
     <>
       <h1>Mes progrès</h1>
+      <section className="space-y-3"><h2>Mes records</h2><LiftBoard student={profile.id} records={records} goals={goals} /></section>
+      <Trophies list={badges(numbers, maxes(records))} />
+      <Volume weeks={numbers.weeks} />
       {s.show_body_weight && (
         <section className="space-y-3">
           <h2>Poids du corps</h2>

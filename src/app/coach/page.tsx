@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { sendMessage } from "@/app/athlete-actions";
+import { Tiles } from "@/components/athlete";
+import { ActionForm } from "@/components/form";
 import { Empty } from "@/components/ui";
 import { FEELINGS, addDays, formatDate, mondayOf, today } from "@/lib/dates";
 import { type Event, KINDS, countdown, eventDates } from "@/lib/events";
@@ -11,14 +14,17 @@ export default async function Page() {
   await requireCoach();
   const s = await getSettings(), supabase = await db();
   const now = today(s.timezone), monday = mondayOf(now), sunday = addDays(monday, 6);
-  const [students, programs, logs, events] = await Promise.all([
+  const [students, programs, logs, events, checkins, unread, answered] = await Promise.all([
     supabase.from("profiles").select("id, full_name").eq("role", "eleve").eq("active", true).order("full_name"),
     supabase.from("programs").select(LIGHT_TREE).not("student_id", "is", null).eq("archived", false),
     supabase.from("workout_logs").select("id, student_id, workout_title, performed_on, feeling, comment, profiles(full_name)").not("finished_at", "is", null)
       .order("finished_at", { ascending: false }).limit(12),
     supabase.from("events").select("*, profiles!inner(full_name, active)").eq("profiles.active", true).or(`starts_on.gte.${now},ends_on.gte.${now}`).order("starts_on").limit(8),
+    supabase.from("checkins").select("student_id, day, fatigue, joints").gte("day", addDays(now, -1)).order("day", { ascending: false }),
+    supabase.from("messages").select("student_id").eq("from_coach", false).is("read_at", null),
+    supabase.from("messages").select("log_id").eq("from_coach", true).not("log_id", "is", null).order("created_at", { ascending: false }).limit(200),
   ]);
-  const bad = students.error ?? programs.error ?? logs.error ?? events.error;
+  const bad = students.error ?? programs.error ?? logs.error ?? events.error ?? checkins.error ?? unread.error ?? answered.error;
   if (bad) throw new Error(bad.message);
   const rows = (students.data as Pick<Profile, "id" | "full_name">[]).map((p) => {
     const mine = (programs.data as unknown as Program[]).filter((x) => x.student_id === p.id);
@@ -30,9 +36,31 @@ export default async function Page() {
       alert: !all.length ? "Aucun programme" : end < now ? "Programme terminé" : end <= addDays(now, 7) ? `Se termine le ${formatDate(end)}` : "",
     };
   });
+  // Ce qui demande une action, du plus urgent au moins urgent.
+  const todo = rows.flatMap((r) => {
+    const form = checkins.data!.find((c) => c.student_id === r.id), news = unread.data!.filter((m) => m.student_id === r.id).length;
+    const low = logs.data!.find((l) => l.student_id === r.id && l.performed_on >= addDays(now, -3) && l.feeling && l.feeling <= 2);
+    const page = `/coach/eleves/${r.id}`;
+    return [
+      form?.joints === 3 && { n: 0, text: "Signale une douleur", href: s.show_messages ? `/coach/messages/${r.id}` : page, bad: true },
+      s.show_messages && news > 0 && { n: 1, text: `${news} message${news > 1 ? "s" : ""} non lu${news > 1 ? "s" : ""}`, href: `/coach/messages/${r.id}`, bad: false },
+      form?.fatigue === 3 && { n: 2, text: "Fatigue élevée", href: page, bad: false },
+      low && { n: 3, text: `« ${low.workout_title} » : ${FEELINGS[low.feeling! - 1].toLowerCase()}`, href: `${page}#seances`, bad: false },
+      r.missed > 1 && { n: 4, text: `${r.missed} séances manquées cette semaine`, href: page, bad: false },
+      r.alert && { n: 5, text: r.alert, href: page, bad: false },
+    ].filter((x) => !!x).map((x) => ({ ...x, id: r.id, name: r.full_name }));
+  }).sort((a, b) => a.n - b.n);
+  const done = rows.reduce((n, r) => n + r.done, 0), planned = rows.reduce((n, r) => n + r.planned, 0), replied = new Set(answered.data!.map((m) => m.log_id));
+  const comps = events.data!.filter((e) => e.kind === "competition").length;
+  const shortcuts = [["/coach/calendrier", "Calendrier d'équipe"], ["/coach/messages", "Messages"], ["/coach/guides", "Guides"], ["/coach/outils", "Outils"]].filter(([h]) => s.show_messages || h !== "/coach/messages");
   return (
     <>
       <h1>Suivi de la semaine</h1>
+      <Tiles items={[[`${done} / ${planned}`, "séances cette semaine"], [String(rows.length), rows.length > 1 ? "élèves actifs" : "élève actif"], [String(comps), comps > 1 ? "compétitions à venir" : "compétition à venir"]]} />
+      <nav aria-label="Raccourcis" className="grid grid-cols-2 gap-3 md:grid-cols-4">{shortcuts.map(([href, label]) => <Link key={href} href={href} className="btn-2">{label}</Link>)}</nav>
+      {todo.length > 0 && <section className="space-y-3"><h2>À traiter</h2><ul className="list">{todo.map((t, i) => (
+        <li key={i}><Link href={t.href} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5"><span className="font-medium">{t.name}</span><span className={`text-right text-sm ${t.bad ? "font-semibold text-bad" : "text-accent-ink"}`}>{t.text}</span></Link></li>))}</ul></section>}
+      {rows.length > 0 && <h2 className="-mb-3">Élèves</h2>}
       {!rows.length ? <Empty>Commence par inviter un élève.<br /><Link href="/coach/eleves" className="btn mt-4">Inviter un élève</Link></Empty> : (
         <ul className="list">
           {rows.map((r) => (
@@ -63,11 +91,12 @@ export default async function Page() {
         <h2>Dernières séances</h2>
         {!logs.data!.length && <Empty>Les séances terminées par tes élèves s'afficheront ici.</Empty>}
         {logs.data!.map((l) => (
-          <Link key={l.id} href={`/coach/eleves/${l.student_id}`} className="card block">
-            <span className="flex flex-wrap justify-between gap-x-3"><span><strong>{(l.profiles as unknown as { full_name: string }).full_name}</strong> · {l.workout_title}</span>
-              <span className="text-sm text-mute">{formatDate(l.performed_on)}{l.feeling && ` · ${FEELINGS[l.feeling - 1]}`}</span></span>
-            {l.comment && <span className="mt-2 block whitespace-pre-line">« {l.comment} »</span>}
-          </Link>
+          <div key={l.id} className="card space-y-3">
+            <Link href={`/coach/eleves/${l.student_id}#seances`} className="flex flex-wrap justify-between gap-x-3"><span><strong>{(l.profiles as unknown as { full_name: string }).full_name}</strong> · {l.workout_title}</span>
+              <span className="text-sm text-mute">{formatDate(l.performed_on)}{l.feeling && ` · ${FEELINGS[l.feeling - 1]}`}</span></Link>
+            {l.comment && <p className="whitespace-pre-line">« {l.comment} »</p>}
+            {s.show_messages && (replied.has(l.id) ? <p className="text-sm text-mute">✓ Tu as répondu</p> : <details><summary className="py-1 text-sm text-accent-ink">Faire un retour</summary><div className="mt-2"><ActionForm action={sendMessage.bind(null, l.student_id, l.id)} submit="Envoyer mon retour" reset className="space-y-2"><textarea name="body" className="field" rows={2} required maxLength={4000} aria-label={`Retour sur ${l.workout_title}`} /></ActionForm></div></details>)}
+          </div>
         ))}
       </section>
     </>

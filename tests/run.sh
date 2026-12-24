@@ -7,6 +7,7 @@ trap '[ -n "${APP:-}" ] && kill $APP 2>/dev/null; tests/local/down.sh' EXIT
 tests/local/up.sh
 [ -n "${SKIP_BUILD:-}" ] || npx next build >/dev/null
 ENV_FILE=.env.test.local DEMO_PASSWORD=demo-locale-123 node scripts/demo.mjs >/dev/null
+node --no-warnings tests/calculs.mjs
 node tests/isolation.mjs
 tests/local/up.sh
 set -a; . ./.env.test.local; set +a

@@ -16,7 +16,7 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
 
 export const getSettings = cache(async (): Promise<Settings> => {
   const { data, error } = await (await db()).from("app_settings")
-    .select("app_name, tagline, accent, theme, welcome_message, rest_day_message, finish_message, contact_url, timezone, show_progress, show_body_weight, show_rpe, show_tempo, privacy_text, updated_at")
+    .select("app_name, tagline, accent, theme, welcome_message, rest_day_message, finish_message, contact_url, timezone, show_progress, show_body_weight, show_rpe, show_tempo, show_checkin, show_messages, show_tools, show_guides, fatigue_up, fatigue_down, privacy_text, updated_at")
     .single();
   if (error) throw new Error(error.message);
   return data as Settings;

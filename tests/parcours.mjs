@@ -25,7 +25,7 @@ await step("installation : mauvais code refusé, puis compte coach créé", asyn
 await step("bibliothèque d'exercices : base, ajout, modification", async () => {
   await coach.goto(`${URL_}/coach/exercices`); await coach.getByRole("button", { name: "Ajouter les 25 exercices" }).click(); await see(coach, "Développé couché");
   await coach.getByText("Ajouter un exercice", { exact: true }).click(); const f = coach.locator("form").filter({ has: coach.getByRole("button", { name: "Ajouter", exact: true }) });
-  await f.getByLabel("Nom").fill("Kettlebell swing"); await f.getByLabel("Muscle").fill("Fessiers"); await f.getByLabel("Lien vidéo").fill("https://example.com/swing"); await f.getByRole("button").click(); await see(coach, "Exercice ajouté");
+  await f.getByLabel("Nom").fill("Kettlebell swing"); await f.getByLabel("Muscle", { exact: true }).fill("Fessiers"); await f.getByLabel("Lien vidéo").fill("https://example.com/swing"); await f.getByRole("button").click(); await see(coach, "Exercice ajouté");
   await coach.locator("summary", { hasText: "Kettlebell swing" }).waitFor();
 });
 await step("création d'un programme et duplication de semaine", async () => {
@@ -36,7 +36,7 @@ await step("création d'un programme et duplication de semaine", async () => {
   await coach.getByLabel("Jour").nth(0).selectOption(String(day)); await coach.getByLabel("Jour").nth(1).selectOption(String(day === 7 ? 1 : 7));
   await coach.getByLabel("Séance", { exact: true }).nth(0).fill("Séance A");
   const add = coach.getByLabel("Ajouter un exercice"); await add.nth(0).selectOption({ label: "Squat" }); await add.nth(0).selectOption({ label: "Kettlebell swing" }); await add.nth(1).selectOption({ label: "Planche" });
-  await coach.getByLabel("Séries").first().fill("2"); await coach.getByLabel("Reps").first().fill("8-10"); await coach.getByLabel("Charge").first().fill("60 kg"); await coach.getByLabel("RPE").first().fill("8"); await coach.getByLabel("Commentaire").first().fill("Descends lentement");
+  await coach.getByLabel("Séries").first().fill("2"); await coach.getByLabel("Reps").first().fill("8-10"); await coach.getByLabel("Charge").first().fill("60 kg"); await coach.getByLabel("RPE").first().fill("8"); await coach.getByLabel("Commentaire").first().fill("Descends lentement"); await coach.getByLabel("Charge").nth(1).fill("20 kg");
   coach.answers = ["Gainage latéral", "Abdominaux"]; await coach.getByRole("button", { name: "Nouvel exercice" }).nth(1).click(); await coach.getByLabel("Exercice", { exact: true }).nth(3).waitFor();
   await coach.getByRole("button", { name: "Dupliquer la semaine" }).click(); await coach.getByRole("button", { name: "Enregistrer le programme" }).click(); await see(coach, "Programme enregistré");
   await coach.reload(); assert.equal(await coach.getByLabel("Exercice", { exact: true }).count(), 4); await coach.getByRole("button", { name: "S2" }).click(); assert.equal(await coach.getByLabel("Exercice", { exact: true }).count(), 4); await shot(coach, "02-editeur");
@@ -53,8 +53,11 @@ await step("l'élève ouvre son lien, choisit son mot de passe et son consenteme
   const other = await open(); await other.goto(link); await other.getByLabel("Nouveau mot de passe").fill("autre-motdepasse"); await other.getByLabel("Répète le mot de passe").fill("autre-motdepasse"); await other.getByRole("button", { name: "Accéder à mon espace" }).click(); await see(other, "a expiré ou a déjà servi"); await other.context().close();
 });
 await step("mode séance : série cochée, chrono, reprise après coupure réseau", async () => {
+  for (const b of ["Fatigue : Élevée", "Sommeil : Moyen", "Articulations : Rien"]) await eleve.getByRole("button", { name: b }).click();
+  await eleve.getByRole("button", { name: "Valider ma forme" }).click(); await see(eleve, "Ta forme du jour"); await shot(eleve, "05b-forme");
   await eleve.getByRole("link", { name: "Commencer la séance" }).click(); await eleve.waitForURL(/seance/); sessionUrl = eleve.url();
   assert.equal(await eleve.getByLabel("Squat, série 1, charge en kg").inputValue(), "60");
+  await eleve.getByRole("button", { name: "-10 % sur le renfo" }).click(); assert.equal(await eleve.getByLabel("Kettlebell swing, série 1, charge en kg").inputValue(), "18"); assert.equal(await eleve.getByLabel("Squat, série 1, charge en kg").inputValue(), "60");
   await eleve.getByLabel("Squat, série 1, charge en kg").fill("62,5"); await eleve.getByRole("button", { name: "Squat, série 1 faite" }).click(); await eleve.getByRole("timer").waitFor(); await see(eleve, "✓ Enregistré"); await shot(eleve, "06-seance");
   await eleve.context().setOffline(true); await eleve.getByRole("button", { name: "Squat, série 2 faite" }).click(); await see(eleve, "Pas de réseau");
   await eleve.context().setOffline(false); await see(eleve, "✓ Enregistré"); await eleve.reload();
@@ -68,7 +71,7 @@ await step("poids et courbes de l'élève", async () => {
   await eleve.goto(`${URL_}/eleve/progres`); await eleve.getByLabel("Poids (kg)").fill("71,4"); await eleve.getByRole("button", { name: "Ajouter", exact: true }).click(); await see(eleve, "Poids enregistré"); await see(eleve, "71,4 kg"); await see(eleve, "62,5 kg"); await shot(eleve, "08-progres");
 });
 await step("le coach voit la séance et remplit la fiche", async () => {
-  await coach.goto(`${URL_}/coach`); await see(coach, "Super séance"); await see(coach, /1 \/ 2 faites/); await shot(coach, "09-suivi"); await coach.locator("main ul a", { hasText: "Alex Martin" }).click();
+  await coach.goto(`${URL_}/coach`); await see(coach, "Super séance"); await see(coach, /1 \/ 2 faites/); await see(coach, "Fatigue élevée"); await shot(coach, "09-suivi"); await coach.locator("main ul a", { hasText: "Alex Martin" }).first().click();
   await coach.getByLabel("Blessures et douleurs").fill("Genou gauche"); await coach.getByLabel("Notes privées").fill("NOTE-SECRETE"); await coach.getByRole("button", { name: "Enregistrer", exact: true }).click(); await see(coach, "Fiche enregistrée"); await shot(coach, "10-fiche");
   await eleve.goto(`${URL_}/eleve/profil`); await see(eleve, "Genou gauche"); assert.ok(!(await eleve.content()).includes("NOTE-SECRETE")); await shot(eleve, "11-profil");
 });
@@ -100,8 +103,43 @@ await step("calendrier : compétition ajoutée, vue par l'élève, modifiée, su
   await coach.goto(`${URL_}/coach`); await see(coach, "Compétitions et dates à venir"); await see(coach, /^J-(39|40|41)$/); await shot(coach, "17-suivi");
   await eleve.goto(`${URL_}/eleve`); await see(eleve, "Prochaine compétition"); await see(eleve, "Open de Paris"); await shot(eleve, "18-accueil"); await eleve.getByRole("link", { name: "Calendrier", exact: true }).click(); await eleve.waitForURL("**/calendrier"); await see(eleve, "Ouverture traction 50 kg"); await see(eleve, "Séance A"); await shot(eleve, "19-calendrier");
   const day = eleve.getByRole("button", { name: /Open de Paris/ }); for (let i = 0; i < 3 && !(await day.count()); i++) await eleve.getByRole("button", { name: "Mois suivant" }).click(); await day.first().click(); await see(eleve, "Compétition"); await shot(eleve, "20-mois-competition");
-  await coach.goto(`${URL_}/coach/eleves`); await coach.locator("main ul a", { hasText: "Alex Martin" }).click(); await coach.locator("summary", { hasText: "Open de Paris" }).click(); const g = coach.locator("details[open]").filter({ hasText: "Open de Paris" }); await g.getByLabel("Titre").fill("Open de Lyon"); await g.getByRole("button", { name: "Enregistrer" }).click(); await coach.locator("summary", { hasText: "Open de Lyon" }).waitFor();
+  await coach.goto(`${URL_}/coach/eleves`); await coach.locator("main ul a", { hasText: "Alex Martin" }).click(); await coach.locator("summary", { hasText: "Open de Paris" }).click(); const g = coach.locator("details[open]").filter({ hasText: "Open de Paris" }); await g.getByLabel("Titre").fill("Open de Lyon"); await g.getByRole("button", { name: "Enregistrer", exact: true }).click(); await coach.locator("summary", { hasText: "Open de Lyon" }).waitFor();
   await coach.getByRole("button", { name: "Supprimer cette date" }).click(); await coach.locator("summary", { hasText: "Open de Lyon" }).waitFor({ state: "detached" }); await eleve.goto(`${URL_}/eleve`); assert.equal(await eleve.getByText("Prochaine compétition").count(), 0);
+});
+const fiche = async () => { await coach.goto(`${URL_}/coach/eleves`); await coach.locator("main ul a", { hasText: "Alex Martin" }).click(); await coach.waitForURL(/eleves\/.{36}/); };
+await step("records, objectifs, pourcentages et nouveau record", async () => {
+  await fiche(); await coach.getByText("Ajouter un record").click(); const f = coach.locator("form").filter({ has: coach.getByRole("button", { name: "Ajouter ce record" }) });
+  await f.getByLabel("Mouvement").selectOption({ label: "Squat" }); await f.getByLabel("Charge pour 1 rep").fill("100"); await f.getByRole("button").click(); await see(coach, "Record enregistré");
+  await coach.getByText("Fixer ses objectifs").click(); await coach.getByLabel("Squat (kg)").fill("120"); await coach.getByRole("button", { name: "Enregistrer les objectifs" }).click(); await see(coach, "Objectif 120 kg");
+  await coach.getByRole("link", { name: "Modifier", exact: true }).click(); await coach.getByRole("button", { name: "S2" }).click(); await coach.getByLabel("Charge").first().fill("80 %"); await see(coach, "= 80 kg (max squat 100 kg)");
+  await coach.getByText("Ajuster les charges de la semaine").click(); await coach.locator('select:has(option[value="other"])').selectOption("other"); await coach.getByRole("button", { name: "+ 2,5 kg" }).click(); assert.equal(await coach.getByLabel("Charge").nth(1).inputValue(), "22,5 kg"); await shot(coach, "21-editeur-pourcentage");
+  await coach.getByRole("button", { name: "Enregistrer le programme" }).click(); await see(coach, "Programme enregistré");
+  await eleve.goto(`${URL_}/eleve/programme`); await eleve.locator("summary", { hasText: "Semaine 2" }).click(); await eleve.locator("details", { hasText: "Semaine 2" }).getByRole("link", { name: /Séance A/ }).click(); await eleve.waitForURL(/seance/);
+  await see(eleve, "80 kg (80 %)"); assert.equal(await eleve.getByLabel("Squat, série 1, charge en kg").inputValue(), "80"); await eleve.getByText("Disques pour 80 kg").click(); await see(eleve, "1 × 25 + 1 × 5");
+  await eleve.getByLabel("Squat, série 1, charge en kg").fill("105"); await eleve.getByRole("button", { name: "Squat, série 1 faite" }).click(); await eleve.getByRole("button", { name: "Terminer la séance" }).click(); await see(eleve, "Nouveau record"); await shot(eleve, "22-record");
+  await eleve.getByRole("button", { name: "Valider ce record" }).click(); await eleve.getByText("Nouveau record").waitFor({ state: "detached" }); await eleve.goto(`${URL_}/eleve/progres`); await see(eleve, "+5 kg depuis le début"); await see(eleve, "Trophées"); await shot(eleve, "23-progres");
+});
+await step("feuille de match remplie par l'élève, vue par le coach", async () => {
+  await fiche(); await coach.getByText("Ajouter une compétition ou une date").click(); const f = coach.locator("form").filter({ has: coach.getByRole("button", { name: "Ajouter au calendrier" }) });
+  await f.getByLabel("Titre").fill("Open de Nice"); await f.getByLabel("Date", { exact: true }).fill(new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10)); await f.getByRole("button").click(); await see(coach, "Ajouté au calendrier");
+  await eleve.goto(`${URL_}/eleve`); await eleve.getByRole("link", { name: /Prochaine compétition/ }).click(); await eleve.waitForURL(/competition/); await eleve.getByRole("button", { name: "Proposer des essais" }).click();
+  assert.deepEqual(await Promise.all([1, 2, 3].map((n) => eleve.getByLabel(`Squat, essai ${n}, charge en kg`).inputValue())), ["95", "100", "107,5"]);
+  await eleve.getByRole("button", { name: "Squat, essai 1 validé" }).click(); await eleve.getByRole("button", { name: "Enregistrer la feuille" }).click(); await see(eleve, "Feuille de match enregistrée"); await eleve.reload(); assert.equal(await eleve.getByRole("button", { name: "Squat, essai 1 validé" }).getAttribute("aria-pressed"), "true"); await shot(eleve, "24-match");
+  await fiche(); await coach.locator("summary", { hasText: "Open de Nice" }).click(); assert.equal(await coach.getByLabel("Squat, essai 3, charge en kg").inputValue(), "107,5"); await shot(coach, "25-fiche");
+  await coach.setViewportSize({ width: 390, height: 844 }); await shot(coach, "26-fiche-mobile"); await coach.goto(`${URL_}/coach/eleves`); await see(coach, "Records de l'équipe"); await shot(coach, "27-eleves-mobile"); await coach.setViewportSize({ width: 1200, height: 900 });
+});
+await step("retour du coach sur une séance, réponse de l'élève", async () => {
+  await coach.goto(`${URL_}/coach`); const c = coach.locator(".card", { hasText: "Super séance" }).last(); await c.getByText("Faire un retour").click(); await c.getByRole("textbox").fill("Belle profondeur au squat"); await c.getByRole("button", { name: "Envoyer mon retour" }).click(); await see(coach, "Tu as répondu");
+  await eleve.goto(`${URL_}/eleve`); await eleve.getByRole("link", { name: "Messages, 1 non lu" }).click(); await see(eleve, "Belle profondeur au squat"); await eleve.getByRole("link", { name: "Messages", exact: true }).waitFor();
+  await eleve.getByLabel("Ton message").fill("Merci coach"); await eleve.getByRole("button", { name: "Envoyer" }).click(); await eleve.locator("ol").getByText("Merci coach").waitFor(); await shot(eleve, "28-messages");
+  await coach.goto(`${URL_}/coach`); await see(coach, "1 message non lu"); await shot(coach, "29-suivi"); await coach.setViewportSize({ width: 390, height: 844 }); await shot(coach, "30-suivi-mobile"); await coach.goto(`${URL_}/coach/messages`); await see(coach, "Merci coach"); await shot(coach, "31-messages"); await coach.locator("main ul a").first().click(); await coach.waitForURL(/messages\/.{36}/); await see(coach, "Lu"); await coach.setViewportSize({ width: 1200, height: 900 });
+});
+await step("guides, outils, calendrier d'équipe et aperçu élève", async () => {
+  await coach.goto(`${URL_}/coach/guides`); await coach.getByText("Écrire un guide").click(); await coach.getByLabel("Titre", { exact: true }).fill("Le jour J"); await coach.getByLabel("Rubrique").fill("Compétition"); await coach.getByLabel("Texte").fill("## Matin\n- Pesée\n- Repas léger"); await coach.getByRole("button", { name: "Ajouter le guide" }).click(); await see(coach, "Guide ajouté");
+  await eleve.goto(`${URL_}/eleve/guides`); await eleve.getByText("Le jour J").click(); await see(eleve, "Repas léger"); await shot(eleve, "32-guides");
+  await eleve.goto(`${URL_}/eleve/outils`); await eleve.getByRole("button", { name: "Squat" }).click(); await eleve.getByLabel("Barre visée").fill("100"); await see(eleve, "1 × 25 + 1 × 15"); await shot(eleve, "33-outils"); await eleve.goto(`${URL_}/eleve/profil`); await shot(eleve, "34-profil"); await eleve.goto(`${URL_}/eleve`); await shot(eleve, "35-accueil");
+  await coach.goto(`${URL_}/coach/calendrier`); await see(coach, /Alex Martin/); await shot(coach, "36-equipe"); await coach.goto(`${URL_}/coach/outils`); await see(coach, "Pourcentages de ton max");
+  await fiche(); await coach.getByRole("link", { name: "Voir son écran" }).click(); await see(coach, "Aperçu"); await see(coach, "Prêt à t'entraîner ?"); await shot(coach, "37-apercu");
 });
 await step("personnalisation : nom, couleur, logo, thème, textes, rubriques", async () => {
   await coach.goto(`${URL_}/coach/personnalisation`); await coach.getByLabel("Nom de l'application").fill("Sam Training"); await coach.getByLabel("Accueil de l'élève").fill("On y va !"); await coach.getByRole("button", { name: "Bleu" }).click(); await coach.getByLabel("Clair, uni").check(); await coach.getByLabel("RPE dans les programmes").uncheck(); await coach.getByLabel("Bouton « Contacter mon coach »").fill("06 12 34 56 78");

@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { changePassword, setConsent } from "@/app/actions";
+import { AthleteCard } from "@/components/athlete";
 import { ActionForm, Field } from "@/components/form";
 import { Logout } from "@/components/logout";
 import { NewPassword } from "@/components/password";
+import { getRecords } from "@/lib/athlete";
+import { maxes } from "@/lib/lifts";
 import { requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
 
 export const metadata: Metadata = { title: "Mon profil" };
 export default async function Page() {
   const profile = await requireStudent();
-  const { data: d } = await (await db()).from("student_details").select("objective, level, injuries").eq("student_id", profile.id).maybeSingle();
+  const { data: d } = await (await db()).from("student_details").select("objective, level, injuries, nickname, weight_class").eq("student_id", profile.id).maybeSingle();
   const rows = [["Email", profile.email], ["Objectif", d?.objective], ["Niveau", d?.level], ["Blessures", d?.injuries]].filter(([, v]) => v);
   return (
     <>
-      <h1>{profile.full_name}</h1>
+      <h1 className="sr-only">Mon profil</h1>
+      <AthleteCard name={profile.full_name} nickname={d?.nickname} weightClass={d?.weight_class} best={maxes(await getRecords(profile.id))} />
       <dl className="card divide-y divide-line">
         {rows.map(([k, v]) => <div key={k} className="py-2 first:pt-0 last:pb-0"><dt className="text-sm text-mute">{k}</dt><dd className="whitespace-pre-line break-words">{v}</dd></div>)}
       </dl>
@@ -25,9 +29,9 @@ export default async function Page() {
       </section>
       <section className="card space-y-4">
         <h2>Mes données</h2>
-        <p>Données de santé (blessures, poids) : <strong>{profile.health_consent ? "acceptées" : "refusées"}</strong></p>
+        <p>Données de santé (blessures, poids, forme du jour) : <strong>{profile.health_consent ? "acceptées" : "refusées"}</strong></p>
         {profile.health_consent
-          ? <ActionForm action={setConsent.bind(null, false)} submit="Retirer mon accord" danger confirm="Tes blessures et ton historique de poids seront effacés définitivement. Continuer ?" />
+          ? <ActionForm action={setConsent.bind(null, false)} submit="Retirer mon accord" danger confirm="Tes blessures, ton historique de poids et ta forme du jour seront effacés définitivement. Continuer ?" />
           : <ActionForm action={setConsent.bind(null, true)} submit="Donner mon accord" />}
         <a className="btn-2" href={`/api/export/${profile.id}`}>Télécharger mes données</a>
         <p><Link className="link" href="/confidentialite">Politique de confidentialité</Link></p>
