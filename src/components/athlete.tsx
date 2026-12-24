@@ -4,22 +4,23 @@ import { type Goal, LIFTS, LIFT_KEYS, type LiftRecord, type Maxes, maxes, num, t
 import type { Badge } from "@/lib/stats";
 import { badgeProgress } from "@/lib/stats";
 import { ActionForm, Field } from "./form";
+import { Disc, Tilt } from "./relief";
 import { LineChart } from "./line-chart";
 
 /** Carte d'athlète : nom, surnom, catégorie, quatre maxes et total. */
 export function AthleteCard({ name, nickname, weightClass, best }: { name: string; nickname?: string; weightClass?: string; best: Maxes }) {
   return (
-    <section className="athlete" aria-label="Carte d'athlète">
+    <Tilt><section className="athlete" aria-label="Carte d'athlète">
       <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0"><p className="text-2xl font-extrabold leading-tight break-words">{name}</p>{nickname && <p className="mt-0.5 font-medium text-accent-ink break-words">« {nickname} »</p>}</div>
-        {weightClass && <span className="shrink-0 rounded-full border border-line px-3 py-1 text-sm font-semibold">{weightClass}</span>}
+        <span className="flex shrink-0 flex-col items-center gap-2"><Disc size={92} />{weightClass && <span className="text-sm font-semibold">{weightClass}</span>}</span>
       </div>
       <dl className="relative mt-6 grid grid-cols-4 gap-2">
         {LIFT_KEYS.map((l) => <div key={l} className="min-w-0"><dd className="text-xl font-bold tabular-nums">{best[l] === undefined ? "—" : num(best[l])}</dd><dt className="truncate text-xs text-mute">{LIFTS[l]}</dt></div>)}
       </dl>
       <div className="relative mt-5 flex items-end justify-between border-t border-line pt-4"><span className="text-sm text-mute">Total street lifting</span>
         <span className="text-4xl font-extrabold tabular-nums text-accent-ink">{total(best) ? num(total(best)) : "—"}<span className="ml-1 text-base font-semibold text-ink">kg</span></span></div>
-    </section>
+    </section></Tilt>
   );
 }
 
@@ -38,7 +39,7 @@ export function LiftBoard({ student, records, goals }: { student: string; record
               <p className="text-sm text-mute">{LIFTS[l]}</p>
               <p className="mt-1 text-3xl font-extrabold tabular-nums">{max === undefined ? "—" : num(max)}{max !== undefined && <span className="ml-1 text-sm font-medium text-mute">kg</span>}</p>
               {gain > 0 && <p className="text-sm text-good">+{num(gain)} kg depuis le début</p>}
-              {goal && <div className="mt-3"><div role="progressbar" aria-label={`Objectif ${LIFTS[l]}`} aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100} className="h-1.5 overflow-hidden rounded-full bg-field"><div className="h-full rounded-full bg-accent" style={{ width: `${pct ?? 0}%` }} /></div>
+              {goal && <div className="mt-3"><div role="progressbar" aria-label={`Objectif ${LIFTS[l]}`} aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100} className="tube h-2.5 overflow-hidden rounded-full bg-field"><div className="h-full rounded-full bg-accent" style={{ width: `${pct ?? 0}%` }} /></div>
                 <p className="mt-1.5 text-xs text-mute">{pct === 100 ? "✓ Objectif atteint : " : "Objectif "}{num(Number(goal.kg))} kg</p></div>}
             </div>
           );

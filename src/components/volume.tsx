@@ -15,7 +15,7 @@ export function Volume({ weeks }: { weeks: { start: string; kg: number }[] }) {
       <div className="mt-4 flex h-32 items-stretch gap-0.5 border-b border-line">
         {weeks.map((w, i) => (
           <button key={w.start} type="button" aria-label={`Semaine du ${formatDate(w.start)} : ${fmt(w.kg)}`} onPointerEnter={() => setActive(i)} onFocus={() => setActive(i)} onClick={() => setActive(i)} className="flex flex-1 items-end justify-center">
-            <span className={`w-full max-w-6 rounded-t bg-accent-ink ${i === active ? "" : "opacity-45"}`} style={{ height: `${(w.kg / max) * 100}%` }} />
+            <span className={`w-full max-w-6 rounded-t bg-accent-ink shadow-[inset_4px_0_3px_rgb(255_255_255/0.3),inset_-5px_0_5px_rgb(0_0_0/0.35)] ${i === active ? "" : "opacity-45"}`} style={{ height: `${(w.kg / max) * 100}%` }} />
           </button>
         ))}
       </div>

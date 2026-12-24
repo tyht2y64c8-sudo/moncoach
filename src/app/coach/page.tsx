@@ -60,7 +60,7 @@ export default async function Page() {
       <nav aria-label="Raccourcis" className="grid grid-cols-2 gap-3 md:grid-cols-4">{shortcuts.map(([href, label]) => <Link key={href} href={href} className="btn-2">{label}</Link>)}</nav>
       {todo.length > 0 && <section className="space-y-3"><h2>À traiter</h2><ul className="list">{todo.map((t, i) => (
         <li key={i}><Link href={t.href} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5"><span className="font-medium">{t.name}</span><span className={`text-right text-sm ${t.bad ? "font-semibold text-bad" : "text-accent-ink"}`}>{t.text}</span></Link></li>))}</ul></section>}
-      {rows.length > 0 && <h2 className="-mb-3">Élèves</h2>}
+      {rows.length > 0 && <h2 className="mb-3">Élèves</h2>}
       {!rows.length ? <Empty>Commence par inviter un élève.<br /><Link href="/coach/eleves" className="btn mt-4">Inviter un élève</Link></Empty> : (
         <ul className="list">
           {rows.map((r) => (

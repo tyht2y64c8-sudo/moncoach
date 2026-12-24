@@ -142,7 +142,7 @@ export function Session({ userId, workout, log, previous, settings, best, fatigu
           <span>{doneCount} / {draft.rows.length} séries</span>
           <span>{{ ok: "✓ Enregistré", saving: "Enregistrement…", error: "Non envoyé", idle: "" }[sync]}</span>
         </div>
-        <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-field"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${draft.rows.length ? (doneCount / draft.rows.length) * 100 : 0}%` }} /></div>
+        <div aria-hidden className="tube mt-2 h-2.5 overflow-hidden rounded-full bg-field"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${draft.rows.length ? (doneCount / draft.rows.length) * 100 : 0}%` }} /></div>
         {message && <p className="mt-2 text-sm text-bad">{message}</p>}
         {workout.notes && <p className="mt-3 whitespace-pre-line">{workout.notes}</p>}
       </div>

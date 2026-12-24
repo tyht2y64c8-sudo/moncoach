@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Settings } from "@/lib/types";
 import { Nav } from "./nav";
+import { Disc } from "./relief";
 import { Logo } from "./ui";
 
 export function Shell({ settings, home, items, wide, messages, children }: {
@@ -35,6 +36,7 @@ export function Gate({ settings, title, children }: { settings: Settings; title:
       <div className="flex items-center gap-3">
         <Logo name={settings.app_name} version={settings.updated_at} size={48} />
         <div><p className="font-bold">{settings.app_name}</p><p className="text-sm text-mute">{settings.tagline}</p></div>
+        <span className="ml-auto"><Disc size={84} /></span>
       </div>
       <div className="card space-y-5"><h1>{title}</h1>{children}</div>
     </main>

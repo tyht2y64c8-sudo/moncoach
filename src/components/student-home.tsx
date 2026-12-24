@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CheckinCard } from "./checkin";
+import { Disc } from "./relief";
 import { AthleteCard, Tiles } from "./athlete";
 import { Empty, StatusTag } from "./ui";
 import { getRecords, getStatLogs } from "@/lib/athlete";
@@ -34,16 +35,16 @@ export async function StudentHome({ profile }: { profile: Profile }) {
   const missed = all.filter((p) => p.status === "manquee").slice(-3).reverse();
   return (
     <>
-      <div>
+      <div className="flex items-center justify-between gap-3"><div>
         <p className="text-sm text-mute first-letter:uppercase">{formatDate(now, true)}</p>
         <h1>{s.welcome_message}</h1>
         <p className="mt-1 font-medium text-accent-ink">{details.data?.nickname || profile.full_name}</p>
-      </div>
+      </div><Disc size={84} /></div>
       {all.length > 0 && (
         <ol className="grid grid-cols-7 gap-1.5" aria-label="Ma semaine">
           {DAYS.map((d, i) => {
             const date = addDays(monday, i), mine = all.filter((p) => p.date === date), done = mine.length > 0 && mine.every((p) => p.status === "faite");
-            return <li key={d} aria-label={`${d} : ${mine.length ? mine.map((p) => p.workout.title).join(", ") + (done ? ", faite" : "") : "repos"}`} className={`flex flex-col items-center gap-1 rounded-xl py-2 ${date === now ? "bg-solid ring-1 ring-accent ring-inset" : "bg-card"}`}>
+            return <li key={d} aria-label={`${d} : ${mine.length ? mine.map((p) => p.workout.title).join(", ") + (done ? ", faite" : "") : "repos"}`} className={`day flex flex-col items-center gap-1 rounded-xl py-2 ${date === now ? "bg-solid outline-2 -outline-offset-2 outline-accent" : "bg-card"}`}>
               <span className="text-[11px] text-mute">{d.slice(0, 3)}</span><span className="text-sm font-bold tabular-nums">{Number(date.slice(8))}</span>
               <span aria-hidden className={`size-2 rounded-full ${done ? "bg-good" : mine.length ? (mine[0].status === "manquee" ? "bg-bad" : mine[0].status === "avant" ? "bg-line" : "bg-accent") : "bg-transparent"}`} /></li>;
           })}

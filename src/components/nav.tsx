@@ -18,7 +18,7 @@ const icon = (href: string) => ICONS[href] ?? ICONS[href.split("/").pop()!.repla
 export function Nav({ items }: { items: { href: string; label: string }[] }) {
   const path = usePathname();
   return (
-    <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-20 bg-solid pb-[env(safe-area-inset-bottom)] md:static md:bg-transparent md:pb-0">
+    <nav aria-label="Navigation principale" className="dock fixed inset-x-0 bottom-0 z-20 bg-solid pb-[env(safe-area-inset-bottom)] md:static md:bg-transparent md:pb-0">
       <ul className="flex md:gap-1">
         {items.map(({ href, label }, i) => {
           const active = i === 0 ? path === href : path.startsWith(href);
