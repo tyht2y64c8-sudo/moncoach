@@ -5,7 +5,7 @@ import { addRecord } from "@/app/athlete-actions";
 import { ActionForm } from "@/components/form";
 import { Plates } from "@/components/plates";
 import { rest } from "@/components/ui";
-import { FEELINGS, today } from "@/lib/dates";
+import { today } from "@/lib/dates";
 import { LIFTS, LIFT_KEYS, type Maxes, num } from "@/lib/lifts";
 import { isEmom, isFree, prescription, target } from "@/lib/sets";
 import type { SetLog, Settings, Workout, WorkoutLog } from "@/lib/types";
@@ -209,15 +209,6 @@ export function Session({ userId, workout, log, previous, settings, best, fatigu
 
       <section id="fin" className="card scroll-mt-4 space-y-4">
         <h2>Fin de séance</h2>
-        <fieldset>
-          <legend className="label">Ton ressenti</legend>
-          <div className="grid grid-cols-5 gap-1.5">
-            {FEELINGS.map((f, i) => (
-              <button key={f} type="button" aria-pressed={draft.feeling === i + 1} onClick={() => change({ ...latest.current, feeling: i + 1 })}
-                className={`min-h-12 rounded-lg border px-0.5 text-xs font-medium ${draft.feeling === i + 1 ? "border-accent bg-accent text-on-accent" : "border-line bg-field"}`}>{f}</button>
-            ))}
-          </div>
-        </fieldset>
         <label className="block"><span className="label">Commentaire pour ton coach</span>
           <textarea className="field" rows={3} maxLength={4000} value={draft.comment} onChange={(e) => change({ ...latest.current, comment: e.target.value })} />
         </label>

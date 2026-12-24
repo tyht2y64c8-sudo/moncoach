@@ -68,8 +68,8 @@ await step("mode séance : série cochée, chrono, reprise après coupure résea
   await eleve.context().setOffline(false); await see(eleve, "✓ Enregistré"); await eleve.reload(); await eleve.getByLabel("Kettlebell swing, série 1, charge en kg").waitFor(); await shot(eleve, "06b-seance"); await deplie(eleve, "Squat");
   assert.equal(await eleve.getByLabel("Squat, série 1, charge en kg").inputValue(), "62,5"); assert.equal(await eleve.getByRole("button", { name: "Squat, série 2 faite" }).getAttribute("aria-pressed"), "true");
 });
-await step("fin de séance avec ressenti et commentaire", async () => {
-  await eleve.getByRole("button", { name: "Excellent" }).click(); await eleve.getByLabel("Commentaire pour ton coach").fill("Super séance"); await eleve.getByRole("button", { name: "Terminer la séance" }).click(); await see(eleve, "Bien joué, séance terminée"); await see(eleve, "✓ Enregistré");
+await step("fin de séance avec commentaire", async () => {
+  assert.equal(await eleve.getByText("Ton ressenti").count(), 0); await eleve.getByLabel("Commentaire pour ton coach").fill("Super séance"); await eleve.getByRole("button", { name: "Terminer la séance" }).click(); await see(eleve, "Bien joué, séance terminée"); await see(eleve, "✓ Enregistré");
   await eleve.getByRole("link", { name: "Programme", exact: true }).click(); await see(eleve, "Faite"); await shot(eleve, "07-programme");
 });
 await step("poids et courbes de l'élève", async () => {
