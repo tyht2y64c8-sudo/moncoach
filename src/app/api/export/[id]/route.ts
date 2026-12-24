@@ -14,12 +14,13 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     supabase.from("programs").select("*, program_weeks(*, workouts(*, workout_exercises(*, exercises(name))))").eq("student_id", id),
     supabase.from("workout_logs").select("*, set_logs(*)").eq("student_id", id).order("performed_on").limit(1000),
     supabase.from("body_weights").select("measured_on, kg").eq("student_id", id).order("measured_on").limit(1000),
+    supabase.from("events").select("kind, title, starts_on, ends_on, location, notes").eq("student_id", id).order("starts_on"),
     ...(me.role === "coach" ? [supabase.from("coach_notes").select("body, updated_at").eq("student_id", id).maybeSingle()] : []),
   ]);
   if (all.some((r) => r.error)) return new Response("Export impossible, réessaie.", { status: 500 });
-  const [profil, fiche, programmes, seances, poids, notes_coach] = all.map((r) => r.data);
+  const [profil, fiche, programmes, seances, poids, calendrier, notes_coach] = all.map((r) => r.data);
   if (!profil) return new Response("Élève introuvable", { status: 404 });
-  return new Response(JSON.stringify({ profil, fiche, programmes, seances, poids, notes_coach }, null, 2), {
+  return new Response(JSON.stringify({ profil, fiche, programmes, seances, poids, calendrier, notes_coach }, null, 2), {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="donnees-eleve.json"', "cache-control": "no-store" },
   });
 }

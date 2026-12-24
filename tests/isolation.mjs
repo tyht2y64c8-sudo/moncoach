@@ -10,19 +10,21 @@ const [coach, lea, karim] = await Promise.all(["coach@demo.test", "lea@demo.test
 let n = 0; const check = async (name, fn) => { await fn(); n++; console.log("  ✓", name); };
 const none = async (q, m) => { const { data, error } = await q; assert.ok(error || !data?.length, `${m} : ${JSON.stringify(data)}`); };
 const good = async (q) => { const { data, error } = await q; assert.ifError(error && new Error(error.message)); return data; };
-const TABLES = ["profiles", "student_details", "coach_notes", "access_links", "exercises", "programs", "program_weeks", "workouts", "workout_exercises", "workout_logs", "set_logs", "body_weights"];
+const TABLES = ["profiles", "student_details", "coach_notes", "access_links", "exercises", "programs", "program_weeks", "workouts", "workout_exercises", "workout_logs", "set_logs", "body_weights", "events"];
 
 const leaWorkouts = await good(root.from("workouts").select("id, workout_exercises(id), program_weeks!inner(id, programs!inner(id, student_id))").eq("program_weeks.programs.student_id", lea.id));
 const leaIds = { workouts: leaWorkouts.map((w) => w.id), program_weeks: leaWorkouts.map((w) => w.program_weeks.id), programs: [leaWorkouts[0].program_weeks.programs.id], workout_exercises: leaWorkouts.flatMap((w) => w.workout_exercises.map((e) => e.id)) };
 const leaLog = (await good(root.from("workout_logs").select("id, workout_id").eq("student_id", lea.id)))[0];
 await good(root.from("access_links").insert({ user_id: lea.id, token_hash: "x", expires_at: new Date().toISOString() }));
 
+await good(coach.c.from("events").insert({ student_id: lea.id, title: "Régional", starts_on: "2027-03-06", ends_on: "2027-03-07", location: "Lyon" }));
+
 await check("toutes les tables ont la sécurité RLS et contiennent des données", async () => { for (const t of TABLES) assert.ok((await good(root.from(t).select("*").limit(1))).length, t); });
 await check("un visiteur non connecté ne lit que l'apparence", async () => { for (const t of TABLES) await none(anon.from(t).select("*"), t); assert.equal((await good(anon.from("app_settings").select("app_name"))).length, 1); });
-await check("Léa lit ses propres données", async () => { for (const t of ["programs", "workouts", "workout_logs", "set_logs", "body_weights", "exercises"]) assert.ok((await good(lea.c.from(t).select("*"))).length, t); });
+await check("Léa lit ses propres données", async () => { for (const t of ["programs", "workouts", "workout_logs", "set_logs", "body_weights", "exercises", "events"]) assert.ok((await good(lea.c.from(t).select("*"))).length, t); });
 await check("Karim ne lit rien de Léa", async () => {
   await none(karim.c.from("profiles").select("*").neq("id", karim.id), "profiles");
-  for (const t of ["student_details", "workout_logs", "body_weights", "programs"]) await none(karim.c.from(t).select("*").eq("student_id", lea.id), t);
+  for (const t of ["student_details", "workout_logs", "body_weights", "programs", "events"]) await none(karim.c.from(t).select("*").eq("student_id", lea.id), t);
   for (const [t, ids] of Object.entries(leaIds)) await none(karim.c.from(t).select("*").in("id", ids), t);
   await none(karim.c.from("set_logs").select("*").eq("log_id", leaLog.id), "set_logs");
 });
@@ -33,6 +35,7 @@ await check("Karim ne peut pas écrire chez Léa", async () => {
   await none(karim.c.from("workout_logs").insert({ student_id: lea.id, workout_id: leaLog.workout_id, performed_on: "2026-01-01" }).select(), "insert log");
   await none(karim.c.from("set_logs").insert({ log_id: leaLog.id, workout_exercise_id: leaIds.workout_exercises[0], set_number: 9 }).select(), "insert set");
   await none(karim.c.from("body_weights").insert({ student_id: lea.id, measured_on: "2026-01-01", kg: 60 }).select(), "poids");
+  for (const s of [karim, lea]) { await none(s.c.from("events").insert({ student_id: s.id, title: "x", starts_on: "2027-01-01" }).select(), "ajout date"); await none(s.c.from("events").update({ title: "x" }).eq("student_id", lea.id).select(), "modif date"); await none(s.c.from("events").delete().eq("student_id", lea.id).select(), "suppr date"); }
   await none(karim.c.from("body_weights").delete().eq("student_id", lea.id).select(), "suppression");
 });
 await check("un élève ne peut ni devenir coach, ni modifier son programme ou l'app", async () => {
@@ -74,6 +77,6 @@ await check("un accès désactivé coupe tout immédiatement", async () => {
 await check("supprimer un élève efface toutes ses données", async () => {
   const { error } = await root.auth.admin.deleteUser(lea.id); assert.ifError(error);
   assert.equal((await good(root.from("profiles").select("id").eq("id", lea.id))).length, 0);
-  for (const t of ["student_details", "coach_notes", "programs", "workout_logs", "body_weights"]) assert.equal((await good(root.from(t).select("*").eq("student_id", lea.id))).length, 0, t);
+  for (const t of ["student_details", "coach_notes", "programs", "workout_logs", "body_weights", "events"]) assert.equal((await good(root.from(t).select("*").eq("student_id", lea.id))).length, 0, t);
 });
 console.log(`${n} vérifications d'isolation réussies`);

@@ -18,7 +18,7 @@ docker run -d --name moncoach-auth --network host \
   -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
   supabase/gotrue:v2.180.0 >/dev/null
 for _ in $(seq 60); do curl -sf http://127.0.0.1:54399/health >/dev/null && break; sleep 0.5; done
-sql < ../../supabase/migrations/0001_init.sql
+for f in ../../supabase/migrations/*.sql; do sql < "$f"; done
 docker run -d --name moncoach-rest --network host -e PGRST_SERVER_HOST=127.0.0.1 -e PGRST_SERVER_PORT=54301 \
   -e PGRST_DB_URI="postgres://authenticator:postgres@$DB" -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
   -e PGRST_JWT_SECRET=$SECRET -e PGRST_DB_MAX_ROWS=1000 postgrest/postgrest:v12.2.12 >/dev/null

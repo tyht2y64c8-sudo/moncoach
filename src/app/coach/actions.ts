@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import base from "@/lib/exercices-base.json";
 import { fail, isUuid, text } from "@/lib/actions-util";
 import { isDate, mondayOf } from "@/lib/dates";
+import { KINDS } from "@/lib/events";
 import { getSettings, requireCoach } from "@/lib/session";
 import { admin, db } from "@/lib/supabase";
 import type { ActionResult, Exercise } from "@/lib/types";
@@ -123,6 +124,30 @@ export async function saveStudent(id: string, _: ActionResult, d: FormData): Pro
   if (bad) return fail(bad, bad.message.includes("Consentement") ? "L'élève a retiré son accord santé : les blessures ne peuvent pas être enregistrées." : undefined);
   refresh();
   return { ok: "Fiche enregistrée." };
+}
+
+// ───────────── Calendrier ─────────────
+
+export async function saveEvent(student: string, id: string | null, _: ActionResult, d: FormData): Promise<ActionResult> {
+  if (!(await findStudent(student))) return { error: "Élève introuvable." };
+  const row = { kind: text(d, "kind", 20), title: text(d, "title", 120), starts_on: text(d, "starts_on", 10), ends_on: text(d, "ends_on", 10) || null, location: text(d, "location", 200), notes: text(d, "notes") };
+  if (!(row.kind in KINDS) || !row.title) return { error: "Donne un titre." };
+  if (!isDate(row.starts_on) || (row.ends_on && !isDate(row.ends_on))) return { error: "Choisis une date valide." };
+  if (row.ends_on === row.starts_on) row.ends_on = null;
+  if (row.ends_on && row.ends_on < row.starts_on) return { error: "Le dernier jour doit être après le premier." };
+  const table = (await db()).from("events");
+  const { error } = await (id ? table.update(row).eq("id", id).eq("student_id", student) : table.insert({ ...row, student_id: student }));
+  if (error) return fail(error);
+  refresh();
+  return { ok: id ? "Date modifiée." : "Ajouté au calendrier." };
+}
+
+export async function deleteEvent(student: string, id: string, _: ActionResult, _d: FormData): Promise<ActionResult> {
+  await requireCoach();
+  const { error } = await (await db()).from("events").delete().eq("id", id).eq("student_id", student);
+  if (error) return fail(error);
+  refresh();
+  return { ok: "Date supprimée." };
 }
 
 // ───────────── Exercices ─────────────

@@ -10,7 +10,7 @@ Compte environ une heure la première fois. Aucune ligne de code à écrire.
 
 1. Crée un compte sur supabase.com, puis **New project**.
 2. Région : choisis l'Union européenne (par exemple **Paris** ou **Frankfurt**). Elle ne se change plus ensuite.
-3. Ouvre **SQL Editor**, colle tout le contenu de `supabase/migrations/0001_init.sql`, puis **Run**. À faire une seule fois.
+3. Ouvre **SQL Editor**, colle tout le contenu de `supabase/migrations/0001_init.sql`, puis **Run**. Fais ensuite pareil avec `0002_calendrier.sql`. À faire une seule fois.
 4. Dans **Authentication**, réglages de connexion : désactive l'inscription libre (**Allow new users to sign up**). Tes invitations continuent de fonctionner.
 5. Dans **Project Settings > API Keys**, garde la page ouverte : tu auras besoin de l'adresse du projet, de la clé *publishable* et de la clé *secret*.
 

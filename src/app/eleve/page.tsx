@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Empty, StatusTag } from "@/components/ui";
 import { prescription } from "@/lib/sets";
 import { DAYS, formatDate, today } from "@/lib/dates";
+import { type Event, countdown, eventDates } from "@/lib/events";
 import { TREE, schedule } from "@/lib/program";
 import { getSettings, requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -9,9 +10,14 @@ import type { Program } from "@/lib/types";
 
 export default async function Page() {
   const [profile, s] = await Promise.all([requireStudent(), getSettings()]);
-  const { data, error } = await (await db()).from("programs").select(TREE).eq("student_id", profile.id).eq("archived", false);
-  if (error) throw new Error(error.message);
-  const now = today(s.timezone);
+  const supabase = await db(), now = today(s.timezone);
+  const [{ data, error }, events] = await Promise.all([
+    supabase.from("programs").select(TREE).eq("student_id", profile.id).eq("archived", false),
+    supabase.from("events").select("*").eq("student_id", profile.id).eq("kind", "competition")
+      .or(`starts_on.gte.${now},ends_on.gte.${now}`).order("starts_on").limit(1),
+  ]);
+  if (error || events.error) throw new Error((error ?? events.error)!.message);
+  const goal = (events.data as Event[])[0];
   const all = (data as unknown as Program[]).flatMap((p) => schedule(p, now)).sort((a, b) => a.date.localeCompare(b.date));
   const current = all.filter((p) => p.date === now);
   const next = all.find((p) => p.date > now && p.status !== "faite");
@@ -22,6 +28,13 @@ export default async function Page() {
         <p className="text-sm text-mute first-letter:uppercase">{formatDate(now, true)}</p>
         <h1>{s.welcome_message}</h1>
       </div>
+      {goal && (
+        <Link href="/eleve/calendrier" className="card flex items-center justify-between gap-4">
+          <span className="min-w-0"><span className="block text-sm text-mute">Prochaine compétition</span><span className="block font-semibold">{goal.title}</span>
+            <span className="block text-sm text-mute">{[eventDates(goal), goal.location].filter(Boolean).join(" · ")}</span></span>
+          <span className="shrink-0 text-2xl font-extrabold text-accent-ink">{countdown(goal, now)}</span>
+        </Link>
+      )}
       {current.map(({ workout, status, program }) => (
         <section key={workout.id} className="card space-y-4">
           <div className="flex items-start justify-between gap-3">

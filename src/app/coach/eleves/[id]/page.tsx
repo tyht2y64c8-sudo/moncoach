@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Calendar } from "@/components/calendar";
 import { ActionForm, Area, Field } from "@/components/form";
 import { History } from "@/components/history";
 import { LineChart } from "@/components/line-chart";
@@ -8,18 +9,33 @@ import { ProgressCharts } from "@/components/progress";
 import { Empty } from "@/components/ui";
 import { isUuid } from "@/lib/actions-util";
 import { today } from "@/lib/dates";
-import { LIGHT_TREE } from "@/lib/program";
+import { type Event, KINDS, calendarItems, countdown, eventDates, isPast } from "@/lib/events";
+import { LIGHT_TREE, schedule } from "@/lib/program";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import type { Profile, Program, WorkoutLog } from "@/lib/types";
-import { assignProgram, deleteStudent, newLink, saveStudent, toggleActive } from "../../actions";
+import { assignProgram, deleteEvent, deleteStudent, newLink, saveEvent, saveStudent, toggleActive } from "../../actions";
 
+function EventFields({ e }: { e?: Event }) {
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block"><span className="label">Type</span><select name="kind" className="field" defaultValue={e?.kind ?? "competition"}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <Field label="Titre" name="title" defaultValue={e?.title} maxLength={120} required placeholder="Championnat régional" />
+        <Field label="Date" name="starts_on" type="date" defaultValue={e?.starts_on} required />
+        <Field label="Dernier jour (si plusieurs jours)" name="ends_on" type="date" defaultValue={e?.ends_on ?? ""} />
+      </div>
+      <Field label="Lieu (facultatif)" name="location" defaultValue={e?.location} maxLength={200} />
+      <Area label="Objectifs et consignes (facultatif)" name="notes" rows={3} defaultValue={e?.notes} placeholder="Barres d'ouverture, catégorie, horaires…" hint="Visible par l'élève." />
+    </>
+  );
+}
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireCoach();
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const supabase = await db(), now = today((await getSettings()).timezone);
-  const [profile, details, notes, programs, templates, logs, weights] = await Promise.all([
+  const [profile, details, notes, programs, templates, logs, weights, events] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).eq("role", "eleve").maybeSingle(),
     supabase.from("student_details").select("*").eq("student_id", id).maybeSingle(),
     supabase.from("coach_notes").select("body").eq("student_id", id).maybeSingle(),
@@ -27,12 +43,22 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     supabase.from("programs").select("id, title").is("student_id", null).eq("archived", false).order("title"),
     supabase.from("workout_logs").select("*, set_logs(*)").eq("student_id", id).order("performed_on", { ascending: false }).limit(200),
     supabase.from("body_weights").select("measured_on, kg").eq("student_id", id).order("measured_on", { ascending: false }).limit(400),
+    supabase.from("events").select("*").eq("student_id", id).order("starts_on"),
   ]);
-  const bad = [profile, details, notes, programs, templates, logs, weights].find((r) => r.error)?.error;
+  const bad = [profile, details, notes, programs, templates, logs, weights, events].find((r) => r.error)?.error;
   if (bad) throw new Error(bad.message);
   if (!profile.data) notFound();
   const p = profile.data as Profile, list = programs.data as unknown as Program[], history = logs.data as unknown as WorkoutLog[];
-  const old = list.filter((x) => x.archived);
+  const old = list.filter((x) => x.archived), dates = events.data as Event[];
+  const planned = list.filter((x) => !x.archived).flatMap((x) => schedule(x, now));
+  const EventRow = (e: Event) => (
+    <details key={e.id} className="card"><summary className="flex items-center justify-between gap-3">
+      <span className="min-w-0"><span className="block font-medium">{e.title}</span><span className="block text-sm text-mute">{[KINDS[e.kind], eventDates(e), e.location].filter(Boolean).join(" · ")}</span></span>
+      <span className="shrink-0 font-bold text-accent-ink">{countdown(e, now)}</span></summary>
+      <div className="mt-4 space-y-4"><ActionForm action={saveEvent.bind(null, id, e.id)}><EventFields e={e} /></ActionForm>
+        <ActionForm action={deleteEvent.bind(null, id, e.id)} submit="Supprimer cette date" danger confirm={`Supprimer « ${e.title} » ?`} /></div>
+    </details>
+  );
   return (
     <>
       <div><Link href="/coach/eleves" className="text-sm text-mute">← Élèves</Link><h1 className="mt-2">{p.full_name}</h1>
@@ -60,6 +86,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 </ActionForm>
               ) : <p className="text-mute">Crée d'abord un modèle dans <Link className="link" href="/coach/programmes">Programmes</Link>.</p>}</div>
             </details>
+          </section>
+          <section className="space-y-3">
+            <h2>Calendrier</h2>
+            <Calendar now={now} items={calendarItems(dates, planned)} />
+            <details className="card"><summary className="font-semibold">Ajouter une compétition ou une date</summary>
+              <div className="mt-4"><ActionForm action={saveEvent.bind(null, id, null)} submit="Ajouter au calendrier" reset><EventFields /></ActionForm></div></details>
+            {dates.filter((e) => !isPast(e, now)).map(EventRow)}
+            {dates.some((e) => isPast(e, now)) && <details><summary className="py-1 text-sm text-mute">Dates passées ({dates.filter((e) => isPast(e, now)).length})</summary>
+              <div className="mt-2 space-y-3">{dates.filter((e) => isPast(e, now)).reverse().map(EventRow)}</div></details>}
           </section>
           <section className="card space-y-4">
             <h2>Fiche</h2>
