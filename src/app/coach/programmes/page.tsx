@@ -15,7 +15,7 @@ export default async function Page() {
   if (error) throw new Error(error.message);
   const all = data as unknown as Row[];
   const List = ({ rows }: { rows: Row[] }) => (
-    <ul className="divide-y divide-line rounded-xl bg-card">{rows.map((p) => (
+    <ul className="list">{rows.map((p) => (
       <li key={p.id}><Link href={`/coach/programmes/${p.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-3">
         <span className="font-medium">{p.title}</span>
         <span className="text-sm text-mute">{[p.profiles?.full_name, p.start_date && `depuis le ${formatDate(p.start_date)}`, `${p.program_weeks[0]?.count ?? 0} sem.`].filter(Boolean).join(" · ")}</span>

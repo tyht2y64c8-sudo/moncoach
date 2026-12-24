@@ -17,7 +17,7 @@ export function Look({ accent, theme, version }: { accent: string; theme: "sombr
       const img = await createImageBitmap(file);
       const canvas = document.createElement("canvas"); canvas.width = canvas.height = 512;
       const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = mode === "sombre" ? "#111113" : "#ffffff"; ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = mode === "sombre" ? "#09090b" : "#ffffff"; ctx.fillRect(0, 0, 512, 512);
       const k = Math.min(512 / img.width, 512 / img.height);
       ctx.drawImage(img, (512 - img.width * k) / 2, (512 - img.height * k) / 2, img.width * k, img.height * k);
       const data = canvas.toDataURL("image/png").split(",")[1];
@@ -42,7 +42,7 @@ export function Look({ accent, theme, version }: { accent: string; theme: "sombr
           <label className="flex items-center gap-2 text-sm text-mute"><input type="color" name="accent" value={color} onChange={(e) => setColor(e.target.value)} className="size-11 rounded-lg bg-transparent" />Autre</label>
         </div></fieldset>
       <fieldset><legend className="label">Fond</legend>
-        <div className="flex gap-5">{(["sombre", "clair"] as const).map((t) => <label key={t} className="flex min-h-11 items-center gap-2 capitalize"><input type="radio" name="theme" value={t} checked={mode === t} onChange={() => setMode(t)} className="size-5 accent-accent" />{t}</label>)}</div></fieldset>
+        <div className="flex gap-5">{(["sombre", "clair"] as const).map((t) => <label key={t} className="flex min-h-11 items-center gap-2 "><input type="radio" name="theme" value={t} checked={mode === t} onChange={() => setMode(t)} className="size-5 accent-accent" />{t === "sombre" ? "Sombre, salle de sport" : "Clair, uni"}</label>)}</div></fieldset>
       <div><span className="label">Aperçu</span>
         <div data-theme={mode} style={themeVars(color, mode)} className="rounded-xl border border-line bg-bg p-4 text-ink"><div className="rounded-lg bg-card p-4">
           <p className="font-semibold">Développé couché</p><p className="font-medium text-accent-ink">4 × 8 · 60 kg</p>

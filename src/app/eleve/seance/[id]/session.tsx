@@ -203,8 +203,8 @@ function RestTimer({ timer, onClose, onAdd }: { timer: { end: number; total: num
     return () => clearInterval(id);
   }, [timer.end]);
   return (
-    <div role="timer" aria-label="Temps de repos" className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-2xl px-3 md:bottom-4">
-      <div className="overflow-hidden rounded-xl border border-line bg-field shadow-lg">
+    <div role="timer" aria-label="Temps de repos" className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mx-auto max-w-2xl px-3 md:bottom-4">
+      <div className="overflow-hidden rounded-2xl bg-solid shadow-xl shadow-black/40">
         <div className="h-1 bg-accent" style={{ width: `${Math.min(100, (left / timer.total) * 100)}%` }} />
         <div className="flex items-center gap-2 p-2 pl-4">
           <span className="mr-auto text-xl font-bold tabular-nums">{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "C'est reparti !"}</span>

@@ -32,7 +32,7 @@ export default async function Page() {
     <>
       <h1>Suivi de la semaine</h1>
       {!rows.length ? <Empty>Commence par inviter un élève.<br /><Link href="/coach/eleves" className="btn mt-4">Inviter un élève</Link></Empty> : (
-        <ul className="divide-y divide-line rounded-xl bg-card">
+        <ul className="list">
           {rows.map((r) => (
             <li key={r.id}><Link href={`/coach/eleves/${r.id}`} className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 px-4 py-3">
               <span className="font-medium">{r.full_name}</span>

@@ -4,6 +4,7 @@
   --color-bg: var(--bg);
   --color-card: var(--card);
   --color-field: var(--field);
+  --color-solid: var(--solid);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-mute: var(--mute);
@@ -16,29 +17,44 @@
 }
 [data-theme="sombre"] {
   color-scheme: dark;
-  --bg: #111113; --card: #1b1b1f; --field: #26262b; --line: #37373e;
-  --ink: #f5f5f6; --mute: #a9a9b3; --good: #5fd08a; --bad: #ff8b80;
+  --bg: #09090b; --card: rgb(20 20 23 / 0.9); --solid: #1a1a1e; --field: #26262b; --line: rgb(255 255 255 / 0.1);
+  --ink: #f5f5f6; --mute: #b1b1bb; --good: #5fd08a; --bad: #ff8b80;
 }
 [data-theme="clair"] {
   color-scheme: light;
-  --bg: #f4f4f5; --card: #ffffff; --field: #f1f1f3; --line: #d9d9de;
+  --bg: #f4f4f5; --card: #ffffff; --solid: #ffffff; --field: #f1f1f3; --line: #d9d9de;
   --ink: #17171a; --mute: #5c5c66; --good: #17713c; --bad: #b3261e;
 }
 
 @layer base {
-  body { @apply bg-bg text-ink antialiased; -webkit-tap-highlight-color: transparent; }
-  h1 { @apply text-2xl font-bold tracking-tight; }
+  html { @apply bg-bg; }
+  body { @apply text-ink antialiased; -webkit-tap-highlight-color: transparent; }
+  h1 { @apply text-3xl font-extrabold tracking-tight text-balance; }
   h2 { @apply text-lg font-semibold; }
   button, summary, [type="checkbox"], [type="color"] { cursor: pointer; }
   button:disabled { cursor: default; opacity: 0.55; }
   :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
 }
 @layer components {
-  .card { @apply rounded-xl bg-card p-4; }
+  .card { @apply rounded-2xl bg-card p-5; }
+  .list { @apply divide-y divide-line rounded-2xl bg-card; }
   /* 16px minimum : évite le zoom automatique sur iPhone */
-  .field { @apply block min-h-11 w-full min-w-0 rounded-lg border border-line bg-field px-3 py-2 text-base text-ink placeholder:text-mute; }
+  .field { @apply block min-h-11 w-full min-w-0 rounded-xl border border-transparent bg-field px-3 py-2 text-base text-ink placeholder:text-mute; }
   .label { @apply mb-1 block text-sm font-medium text-mute; }
-  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-center font-semibold text-on-accent; }
-  .btn-2 { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-field px-4 py-2 text-center font-medium text-ink; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-center font-semibold text-on-accent; }
+  .btn-2 { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-field px-4 py-2 text-center font-medium text-ink; }
   .link { @apply font-medium text-accent-ink underline underline-offset-4; }
 }
+
+/* Décor du thème sombre : disques calibrés, barre de traction, barres de dips. */
+.decor { display: none; }
+[data-theme="sombre"] > body > .decor {
+  display: block; position: fixed; inset: 0 0 auto; height: 100lvh; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgb(9 9 11 / var(--voile, 0.62)), rgb(9 9 11 / var(--voile, 0.62))), url("./fond-portrait.webp") center / cover no-repeat;
+}
+@media (min-aspect-ratio: 1/1) {
+  [data-theme="sombre"] > body > .decor { background-image: linear-gradient(rgb(9 9 11 / var(--voile, 0.45)), rgb(9 9 11 / var(--voile, 0.45))), url("./fond-paysage.webp"); background-position: center, center bottom; }
+}
+/* Écrans de connexion : décor bien visible, le texte est dans une carte. */
+[data-theme="sombre"] > body:has(> .gate) { --voile: 0.1; }
+@media print { [data-theme="sombre"] > body > .decor { display: none; } }

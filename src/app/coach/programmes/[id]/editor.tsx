@@ -98,7 +98,7 @@ export function Editor({ program, library, settings }: { program: Program; libra
         </ul></details>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Semaines">
-        {tree.weeks.map((w, i) => <button key={w.id} type="button" aria-pressed={w.id === week.id} onClick={() => setCurrent(i)} className={`min-h-11 shrink-0 rounded-lg px-4 font-medium ${w.id === week.id ? "bg-accent text-on-accent" : "bg-card"}`}>S{i + 1}</button>)}
+        {tree.weeks.map((w, i) => <button key={w.id} type="button" aria-pressed={w.id === week.id} onClick={() => setCurrent(i)} className={`min-h-11 shrink-0 rounded-lg px-4 font-medium ${w.id === week.id ? "bg-accent text-on-accent" : "bg-solid"}`}>S{i + 1}</button>)}
         <button type="button" className="btn-2 shrink-0" onClick={() => { update({ ...tree, weeks: [...tree.weeks, { id: uid(), note: "", workouts: [] }] }); setCurrent(tree.weeks.length); }}>+ Semaine</button>
       </div>
 
@@ -153,7 +153,7 @@ export function Editor({ program, library, settings }: { program: Program; libra
         }}>+ Ajouter une séance</button>
       </section>
 
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-3 rounded-xl border border-line bg-card p-3 shadow-lg md:bottom-4">
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex items-center gap-3 rounded-2xl bg-solid p-3 shadow-xl shadow-black/40 md:bottom-4">
         <p className="mr-auto text-sm" aria-live="polite">{message.error ? <span className="text-bad">{message.error}</span> : dirty ? "Modifications non enregistrées" : <span className="text-mute">{message.ok ?? "Tout est enregistré"}</span>}</p>
         <button type="button" className="btn shrink-0" disabled={!dirty || saving} onClick={save}>{saving ? "Un instant…" : "Enregistrer le programme"}</button>
       </div>

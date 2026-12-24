@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { changePassword, setConsent } from "@/app/actions";
 import { ActionForm, Field } from "@/components/form";
+import { Logout } from "@/components/logout";
 import { NewPassword } from "@/components/password";
 import { requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -36,6 +37,7 @@ export default async function Page() {
           <Field label="Mot de passe actuel" name="current" type="password" autoComplete="current-password" required /><NewPassword />
         </ActionForm></div>
       </details>
+      <Logout />
     </>
   );
 }

@@ -37,8 +37,8 @@ export function EmomTimer({ start, minutes, name, audio, onClose }: { start: num
   }, []);
 
   return (
-    <div role="timer" aria-label="Chrono EMOM" className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-2xl px-3 md:bottom-4">
-      <div className="overflow-hidden rounded-xl border border-line bg-field shadow-lg">
+    <div role="timer" aria-label="Chrono EMOM" className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-w-2xl px-3 md:bottom-4">
+      <div className="overflow-hidden rounded-2xl bg-solid shadow-xl shadow-black/40">
         <div className="h-1 bg-accent" style={{ width: `${over ? 100 : Math.max(0, (elapsed / (minutes * 60)) * 100)}%` }} />
         <div className="flex items-center gap-3 p-2 pl-4">
           <span className="text-3xl font-bold tabular-nums">{over ? "✓" : left}</span>

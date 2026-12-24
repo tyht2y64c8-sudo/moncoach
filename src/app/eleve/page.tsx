@@ -26,7 +26,7 @@ export default async function Page() {
         <section key={workout.id} className="card space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div><h2 className="text-xl">{workout.title}</h2><p className="text-sm text-mute">{program.title}</p></div>
-            <StatusTag status={status} />
+            {status !== "jour" && <StatusTag status={status} />}
           </div>
           <ul className="divide-y divide-line">
             {[...workout.workout_exercises].sort((a, b) => a.position - b.position).map((e) => (

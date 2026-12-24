@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
       {all.length > 0 && !list.length && <Empty>Aucun exercice ne correspond à « {q} ».</Empty>}
       {muscles.map((m) => (
         <section key={m} className="space-y-2"><h2>{m || "Sans muscle"}</h2>
-          <div className="divide-y divide-line rounded-xl bg-card">
+          <div className="list">
             {list.filter((e) => e.muscle === m).map((e) => (
               <details key={e.id} className="px-4 py-3"><summary className="font-medium">{e.name}</summary>
                 <div className="mt-4 space-y-4"><ActionForm action={saveExercise.bind(null, e.id)}><Fields e={e} /></ActionForm>

@@ -34,7 +34,7 @@ export default async function Page() {
         </ActionForm></div>
       </details>
       {!data.length ? <Empty>Tes élèves apparaîtront ici.</Empty> : (
-        <ul className="divide-y divide-line rounded-xl bg-card">
+        <ul className="list">
           {data.map((p) => (
             <li key={p.id}><Link href={`/coach/eleves/${p.id}`} className="flex min-h-14 items-center justify-between gap-4 px-4 py-3">
               <span className="min-w-0"><span className="block font-medium">{p.full_name}</span><span className="block truncate text-sm text-mute">{p.email}</span></span>

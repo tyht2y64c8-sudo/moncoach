@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { changePassword } from "@/app/actions";
 import { ActionForm, Area, Field } from "@/components/form";
+import { Logout } from "@/components/logout";
 import { NewPassword } from "@/components/password";
 import { getSettings, requireCoach } from "@/lib/session";
 import { saveSettings } from "../actions";
@@ -36,6 +37,7 @@ export default async function Page() {
       </ActionForm>
       <details className="card"><summary className="font-semibold">Changer mon mot de passe</summary><div className="mt-4">
         <ActionForm action={changePassword} submit="Modifier" reset><Field label="Mot de passe actuel" name="current" type="password" autoComplete="current-password" required /><NewPassword /></ActionForm></div></details>
+      <Logout />
     </>
   );
 }
