@@ -141,6 +141,17 @@ await step("guides, outils, calendrier d'équipe et aperçu élève", async () =
   await coach.goto(`${URL_}/coach/calendrier`); await see(coach, /Alex Martin/); await shot(coach, "36-equipe"); await coach.goto(`${URL_}/coach/outils`); await see(coach, "Pourcentages de ton max");
   await fiche(); await coach.getByRole("link", { name: "Voir son écran" }).click(); await see(coach, "Aperçu"); await see(coach, "Prêt à t'entraîner ?"); await shot(coach, "37-apercu");
 });
+await step("photo de fond de l'élève : choisie, visible par lui seul, retirée", async () => {
+  await eleve.goto(`${URL_}/eleve/profil`); assert.equal(await eleve.locator(".photo").count(), 0);
+  // Fausse photo : ciel dégradé et montagnes, dessinée dans la page.
+  const url = await eleve.evaluate(() => { const c = document.createElement("canvas"); c.width = 1800; c.height = 2600; const x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 0, 2600); g.addColorStop(0, "#ffd9a0"); g.addColorStop(0.5, "#e0567a"); g.addColorStop(1, "#2b1d5a"); x.fillStyle = g; x.fillRect(0, 0, 1800, 2600); x.fillStyle = "#1a1238"; x.beginPath(); x.moveTo(0, 2600); for (const [a, b] of [[0, 1700], [500, 1100], [900, 1600], [1300, 1000], [1800, 1500], [1800, 2600]]) x.lineTo(a, b); x.fill(); return c.toDataURL("image/png").split(",")[1]; });
+  const file = eleve.locator('input[type="file"]'); await file.setInputFiles({ name: "x.jpg", mimeType: "image/jpeg", buffer: Buffer.from("pas une image") }); await see(eleve, "Cette photo n'est pas utilisable");
+  await file.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(url, "base64") }); await eleve.getByLabel("Aperçu de ton fond").waitFor(); await eleve.getByRole("slider").fill("55"); await eleve.getByRole("button", { name: "Enregistrer mon fond" }).click(); await see(eleve, "Fond enregistré"); await eleve.locator(".photo").waitFor({ state: "attached" }); await shot(eleve, "40-fond-profil");
+  const src = (await eleve.locator(".photo").getAttribute("style")).match(/\/fond\?v=[^"&]+/)[0], r = await eleve.request.get(URL_ + src); assert.equal(r.status(), 200); assert.equal(r.headers()["content-type"], "image/jpeg"); assert.ok((await r.body()).length < 700_000);
+  assert.equal((await coach.request.get(URL_ + src)).status(), 404); assert.equal((await (await open()).request.get(URL_ + src)).status(), 403);
+  await eleve.goto(`${URL_}/eleve`); await eleve.waitForLoadState("networkidle"); await shot(eleve, "41-fond-accueil"); await eleve.goto(`${URL_}/eleve/progres`); await shot(eleve, "42-fond-progres");
+  await eleve.goto(`${URL_}/eleve/profil`); await eleve.getByRole("button", { name: "Retirer ma photo" }).click(); await eleve.locator(".photo").waitFor({ state: "detached" });
+});
 await step("personnalisation : nom, couleur, logo, thème, textes, rubriques", async () => {
   await coach.goto(`${URL_}/coach/personnalisation`); await coach.getByLabel("Nom de l'application").fill("Sam Training"); await coach.getByLabel("Accueil de l'élève").fill("On y va !"); await coach.getByRole("button", { name: "Bleu" }).click(); await coach.getByLabel("Clair, uni").check(); await coach.getByLabel("RPE dans les programmes").uncheck(); await coach.getByLabel("Bouton « Contacter mon coach »").fill("06 12 34 56 78");
   const png = await eleve.screenshot(); await coach.locator('input[type="file"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png }); await coach.waitForFunction(() => document.querySelector('input[name="logo"]').value.length > 100);

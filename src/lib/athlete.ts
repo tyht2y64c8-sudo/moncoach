@@ -10,6 +10,12 @@ export const getRecords = cache(async (student: string) => {
   if (error) throw new Error(error.message);
   return data as LiftRecord[];
 });
+/** Photo de fond : adresse et voile, sans l'image elle-même. */
+export const getBackground = cache(async (student: string) => {
+  const { data, error } = await (await db()).from("backgrounds").select("veil, updated_at").eq("student_id", student).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data && { src: `/fond?v=${Date.parse(data.updated_at)}-${student.slice(0, 8)}`, veil: data.veil as number };
+});
 export async function getGoals(student: string) {
   const { data, error } = await (await db()).from("goals").select("lift, kg").eq("student_id", student);
   if (error) throw new Error(error.message);

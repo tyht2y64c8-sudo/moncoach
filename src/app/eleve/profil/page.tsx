@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { changePassword, setConsent } from "@/app/actions";
 import { AthleteCard } from "@/components/athlete";
+import { BackgroundPicker } from "@/components/background";
 import { ActionForm, Field } from "@/components/form";
 import { Logout } from "@/components/logout";
 import { NewPassword } from "@/components/password";
-import { getRecords } from "@/lib/athlete";
+import { getBackground, getRecords } from "@/lib/athlete";
 import { maxes } from "@/lib/lifts";
 import { requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -14,6 +15,7 @@ export const metadata: Metadata = { title: "Mon profil" };
 export default async function Page() {
   const profile = await requireStudent();
   const { data: d } = await (await db()).from("student_details").select("objective, level, injuries, nickname, weight_class").eq("student_id", profile.id).maybeSingle();
+  const photo = await getBackground(profile.id);
   const rows = [["Email", profile.email], ["Objectif", d?.objective], ["Niveau", d?.level], ["Blessures", d?.injuries]].filter(([, v]) => v);
   return (
     <>
@@ -22,6 +24,7 @@ export default async function Page() {
       <dl className="card divide-y divide-line">
         {rows.map(([k, v]) => <div key={k} className="py-2 first:pt-0 last:pb-0"><dt className="text-sm text-mute">{k}</dt><dd className="whitespace-pre-line break-words">{v}</dd></div>)}
       </dl>
+      <section className="card space-y-4"><h2>Ma photo de fond</h2><BackgroundPicker src={photo?.src ?? null} veil={photo?.veil ?? 65} /></section>
       <section className="card space-y-2">
         <h2>Installer l'application</h2>
         <p><strong>iPhone :</strong> dans Safari, touche Partager, puis « Sur l'écran d'accueil ».</p>

@@ -28,6 +28,27 @@ export async function saveLog(input: { workout: string; sets: SetInput[]; feelin
   return { ok: "Enregistré" };
 }
 
+export async function saveBackground(_: ActionResult, d: FormData): Promise<ActionResult> {
+  const profile = await requireStudent();
+  const image = String(d.get("image") ?? ""), veil = Math.min(90, Math.max(50, Math.round(Number(d.get("veil"))) || 65));
+  // Signature d'un fichier JPEG.
+  if (image && (!/^\/9j\/[A-Za-z0-9+/=]+$/.test(image) || image.length >= 900_000)) return { error: "Cette photo n'est pas utilisable. Essaie-en une autre." };
+  const table = (await db()).from("backgrounds"), updated_at = new Date().toISOString();
+  const { data, error } = image ? await table.upsert({ student_id: profile.id, image, veil, updated_at }).select("veil") : await table.update({ veil }).eq("student_id", profile.id).select("veil");
+  if (error) return fail(error, "La photo n'est pas enregistrée. Réessaie.");
+  if (!data.length) return { error: "Choisis d'abord une photo." };
+  revalidatePath("/eleve", "layout");
+  return { ok: "Fond enregistré." };
+}
+
+export async function deleteBackground(_: ActionResult, _d: FormData): Promise<ActionResult> {
+  const profile = await requireStudent();
+  const { error } = await (await db()).from("backgrounds").delete().eq("student_id", profile.id);
+  if (error) return fail(error);
+  revalidatePath("/eleve", "layout");
+  return { ok: "Photo retirée." };
+}
+
 export async function saveCheckin(_: ActionResult, d: FormData): Promise<ActionResult> {
   const profile = await requireStudent();
   if (!profile.health_consent) return { error: "Active d'abord ton accord santé dans ton profil." };
