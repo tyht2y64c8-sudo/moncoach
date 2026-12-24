@@ -189,6 +189,19 @@ await step("pop-up : nouveautés, programme modifié, nouvelle version", async (
   await eleve.unroute("**/api/version"); await Promise.all([eleve.waitForNavigation(), pop(eleve).getByRole("button", { name: "Mettre à jour" }).click()]); await see(eleve, "Full body"); await eleve.waitForTimeout(300); assert.equal(await pop(eleve).count(), 0);
   assert.equal((await (await open()).request.get(`${URL_}/api/version`)).status(), 403);
 });
+await step("barre du bas transparente, contenu effacé dessous", async () => {
+  const [w, h] = [390, 844]; await coach.setViewportSize({ width: w, height: h });
+  for (const [p, path, name] of [[eleve, "/eleve", "eleve"], [eleve, "/eleve/progres", "progres"], [coach, "/coach", "coach"]]) {
+    await p.goto(URL_ + path);
+    for (const [y, tag] of [[0, "haut"], [260, "milieu"], [1e6, "bas"]]) {
+      await p.evaluate(async (y) => { scrollTo(0, y); await new Promise((r) => setTimeout(r, 250)); }, y);
+      // La limite d'effacement suit bien le bas de l'écran, à la position près.
+      const gap = await p.evaluate(() => { const m = document.querySelector("main"), r = m.getBoundingClientRect(); return Math.abs(parseFloat(getComputedStyle(m).getPropertyValue("--low")) / 100 * r.height - Math.min(innerHeight - r.top, r.height)); });
+      assert.ok(gap < 4, `${path} ${tag} : écart ${gap}`); if (shots) await p.screenshot({ path: `${shots}/59-barre-${name}-${tag}.png` });
+    }
+  }
+  assert.equal(await eleve.locator(".dock").evaluate((e) => getComputedStyle(e).backgroundColor + getComputedStyle(e).backdropFilter), "rgba(0, 0, 0, 0)none"); await coach.setViewportSize({ width: 1200, height: 900 });
+});
 await step("relief animé : suit le pointeur, se désactive", async () => {
   // En bas de page, toutes les cartes visibles sont redressées et nettes.
   await coach.setViewportSize({ width: 390, height: 844 });

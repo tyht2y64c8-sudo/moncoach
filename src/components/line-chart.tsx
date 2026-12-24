@@ -47,7 +47,7 @@ export function LineChart({ points, title, unit }: { points: Point[]; title: str
         {span > 0 && <text x={x(last)} y={H - 8} textAnchor="end" fontSize="11" fill="var(--mute)">{formatDate(points[last].date)}</text>}
         {active !== null && <line x1={x(active)} x2={x(active)} y1={T} y2={H - B} stroke="var(--mute)" strokeWidth="1" />}
         <polyline points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ")} fill="none" stroke="var(--accent-ink)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={x(shown)} cy={y(points[shown].value)} r="5" fill="var(--accent-ink)" stroke="var(--card)" strokeWidth="2" />
+        <circle cx={x(shown)} cy={y(points[shown].value)} r="5" fill="var(--accent-ink)" stroke="var(--opaque)" strokeWidth="2" />
       </svg>
       <details className="mt-1 text-sm">
         <summary className="py-2 text-mute">Voir les valeurs</summary>
