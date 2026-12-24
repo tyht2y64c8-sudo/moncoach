@@ -168,6 +168,13 @@ await step("couleur du texte choisie par l'élève, pour lui seul", async () => 
   await eleve.goto(`${URL_}/eleve/profil`); await eleve.getByLabel("Autre couleur").fill("#101010"); await eleve.getByRole("button", { name: "Appliquer" }).click(); await see(eleve, "✓ Couleur appliquée"); assert.ok(Number((await ink(eleve)).match(/\d+/)[0]) > 120, "couleur illisible non corrigée");
   await eleve.reload(); await eleve.getByRole("button", { name: "D'origine" }).click(); await eleve.waitForFunction(() => !document.documentElement.style.getPropertyValue("--ink")); assert.equal(await ink(eleve), before);
 });
+await step("accueil élève : les jours défilent, le menu suit le jour choisi", async () => {
+  await eleve.goto(`${URL_}/eleve`); const strip = eleve.locator(".days"), menu = eleve.getByRole("navigation", { name: "Menu" }), days = strip.getByRole("button"), n = await days.count(); assert.equal(n, 14);
+  const view = async () => strip.evaluate((x) => x.scrollLeft); assert.ok((await view()) < 5); await strip.evaluate((x) => x.scrollBy({ left: 400 })); await eleve.waitForFunction(() => document.querySelector(".days").scrollLeft > 200);
+  const free = strip.getByRole("button", { name: /repos$/ }).last(); await free.click(); await menu.getByText("Repos", { exact: true }).waitFor(); await see(eleve, "Repos ce jour-là.");
+  await strip.getByRole("button", { name: /Séance 2/ }).last().click(); await menu.locator(".wheel-center", { hasText: "Séance 2" }).waitFor(); await see(eleve, "Ouvrir la séance"); await shot(eleve, "54-jours");
+  assert.match(await menu.locator(".wheel-center").getAttribute("href"), /\/eleve\/seance\//); await eleve.getByRole("button", { name: "Aujourd'hui", exact: true }).click(); await menu.locator(".wheel-center", { hasText: "Séance A" }).waitFor(); await eleve.waitForTimeout(500); await shot(eleve, "55-jours-retour");
+});
 await step("relief animé : suit le pointeur, se désactive", async () => {
   // En bas de page, toutes les cartes visibles sont redressées et nettes.
   await coach.setViewportSize({ width: 390, height: 844 });
