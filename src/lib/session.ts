@@ -22,6 +22,14 @@ export const getSettings = cache(async (): Promise<Settings> => {
   return data as Settings;
 });
 
+/** Couleur de texte choisie par la personne connectée. En cas de souci, couleur d'origine. */
+export const getInk = cache(async (): Promise<string | null> => {
+  const me = await getProfile().catch(() => null);
+  if (!me) return null;
+  const { data } = await (await db()).from("preferences").select("ink").eq("user_id", me.id).maybeSingle();
+  return data?.ink ?? null;
+});
+
 export async function requireCoach() {
   const profile = await getProfile();
   if (!profile) redirect("/connexion");

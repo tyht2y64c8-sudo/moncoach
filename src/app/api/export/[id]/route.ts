@@ -21,12 +21,13 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     supabase.from("messages").select("from_coach, body, created_at").eq("student_id", id).order("created_at").limit(1000),
     // Photo de fond en base64 : vide si c'est le coach qui exporte, elle reste privée.
     supabase.from("backgrounds").select("image, updated_at").eq("student_id", id).maybeSingle(),
+    supabase.from("preferences").select("ink").eq("user_id", id).maybeSingle(),
     ...(me.role === "coach" ? [supabase.from("coach_notes").select("body, updated_at").eq("student_id", id).maybeSingle()] : []),
   ]);
   if (all.some((r) => r.error)) return new Response("Export impossible, réessaie.", { status: 500 });
-  const [profil, fiche, programmes, seances, poids, calendrier, records, objectifs, forme, messages, photo_de_fond, notes_coach] = all.map((r) => r.data);
+  const [profil, fiche, programmes, seances, poids, calendrier, records, objectifs, forme, messages, photo_de_fond, preferences, notes_coach] = all.map((r) => r.data);
   if (!profil) return new Response("Élève introuvable", { status: 404 });
-  return new Response(JSON.stringify({ profil, fiche, programmes, seances, poids, calendrier, records, objectifs, forme, messages, photo_de_fond, notes_coach }, null, 2), {
+  return new Response(JSON.stringify({ profil, fiche, programmes, seances, poids, calendrier, records, objectifs, forme, messages, photo_de_fond, preferences, notes_coach }, null, 2), {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": 'attachment; filename="donnees-eleve.json"', "cache-control": "no-store" },
   });
 }

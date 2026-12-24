@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { getSettings } from "@/lib/session";
+import { getInk, getSettings } from "@/lib/session";
 import { themeVars } from "@/lib/theme";
 import { RegisterWorker } from "@/components/register-worker";
 import "./globals.css";
@@ -21,9 +21,9 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const s = await getSettings();
+  const [s, ink] = await Promise.all([getSettings(), getInk()]);
   return (
-    <html lang="fr" data-theme={s.theme} style={themeVars(s.accent, s.theme)}>
+    <html lang="fr" data-theme={s.theme} style={themeVars(s.accent, s.theme, ink)}>
       <body><div className="decor" aria-hidden />{children}<RegisterWorker /></body>
     </html>
   );

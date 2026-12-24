@@ -161,6 +161,13 @@ await step("photo de fond de l'élève : choisie, visible par lui seul, retirée
   await eleve.goto(`${URL_}/eleve`); await eleve.waitForLoadState("networkidle"); await shot(eleve, "41-fond-accueil"); await eleve.goto(`${URL_}/eleve/progres`); await shot(eleve, "42-fond-progres");
   await eleve.goto(`${URL_}/eleve/profil`); await eleve.getByRole("button", { name: "Retirer ma photo" }).click(); await eleve.locator(".photo").waitFor({ state: "detached" });
 });
+await step("couleur du texte choisie par l'élève, pour lui seul", async () => {
+  const ink = (p) => p.evaluate(() => getComputedStyle(document.querySelector("main h2, main h1:not(.sr-only)")).color), press = async (name) => { await eleve.getByRole("button", { name, exact: true }).click(); await eleve.locator(`button[aria-pressed="true"]${name === "D'origine" ? "" : `[aria-label="${name}"]`}`).first().waitFor(); await see(eleve, "✓ Couleur appliquée"); };
+  await eleve.goto(`${URL_}/eleve/profil`); const before = await ink(eleve); await press("Bleu"); assert.equal(await ink(eleve), "rgb(124, 192, 255)"); await shot(eleve, "49-couleur-texte");
+  await eleve.goto(`${URL_}/eleve`); assert.equal(await ink(eleve), "rgb(124, 192, 255)"); await eleve.waitForLoadState("networkidle"); await shot(eleve, "50-couleur-accueil"); await coach.goto(`${URL_}/coach`); assert.equal(await ink(coach), before);
+  await eleve.goto(`${URL_}/eleve/profil`); await eleve.getByLabel("Autre couleur").fill("#101010"); await eleve.getByRole("button", { name: "Appliquer" }).click(); await see(eleve, "✓ Couleur appliquée"); assert.ok(Number((await ink(eleve)).match(/\d+/)[0]) > 120, "couleur illisible non corrigée");
+  await eleve.reload(); await eleve.getByRole("button", { name: "D'origine" }).click(); await eleve.waitForFunction(() => !document.documentElement.style.getPropertyValue("--ink")); assert.equal(await ink(eleve), before);
+});
 await step("photo de fond du coach, sans toucher à ses élèves", async () => {
   await coach.setViewportSize({ width: 390, height: 844 }); await coach.goto(`${URL_}/coach/personnalisation`);
   await coach.locator('input[type="file"]').first().setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await eleve.screenshot() }); await coach.getByLabel("Aperçu de ton fond").waitFor(); await coach.getByRole("button", { name: "Enregistrer mon fond" }).click(); await see(coach, "Fond enregistré"); await coach.locator(".photo").waitFor({ state: "attached" });

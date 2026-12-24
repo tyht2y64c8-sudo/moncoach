@@ -28,6 +28,17 @@ export async function saveLog(input: { workout: string; sets: SetInput[]; feelin
   return { ok: "Enregistré" };
 }
 
+/** Couleur du texte de son écran. null : retour à la couleur d'origine. */
+export async function saveInk(ink: string | null): Promise<ActionResult> {
+  const profile = await requireStudent();
+  if (ink !== null && !/^#[0-9a-f]{6}$/i.test(String(ink))) return { error: "Couleur inconnue." };
+  const table = (await db()).from("preferences");
+  const { error } = ink ? await table.upsert({ user_id: profile.id, ink }) : await table.delete().eq("user_id", profile.id);
+  if (error) return fail(error, "La couleur n'est pas enregistrée. Réessaie.");
+  revalidatePath("/", "layout");
+  return { ok: "✓ Couleur appliquée" };
+}
+
 export async function saveCheckin(_: ActionResult, d: FormData): Promise<ActionResult> {
   const profile = await requireStudent();
   if (!profile.health_consent) return { error: "Active d'abord ton accord santé dans ton profil." };
