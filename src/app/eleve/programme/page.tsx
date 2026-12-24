@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ProgramView } from "@/components/program-view";
 import { Empty } from "@/components/ui";
 import { today } from "@/lib/dates";
-import { LIGHT_TREE } from "@/lib/program";
+import { VIEW_TREE } from "@/lib/program";
 import { getSettings, requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import type { Program } from "@/lib/types";
@@ -10,7 +10,7 @@ import type { Program } from "@/lib/types";
 export const metadata: Metadata = { title: "Mon programme" };
 export default async function Page() {
   const [profile, s] = await Promise.all([requireStudent(), getSettings()]);
-  const { data, error } = await (await db()).from("programs").select(LIGHT_TREE).eq("student_id", profile.id).order("start_date", { ascending: false });
+  const { data, error } = await (await db()).from("programs").select(VIEW_TREE).eq("student_id", profile.id).order("start_date", { ascending: false });
   if (error) throw new Error(error.message);
   const programs = data as unknown as Program[], now = today(s.timezone);
   const active = programs.filter((p) => !p.archived), old = programs.filter((p) => p.archived);
@@ -18,7 +18,7 @@ export default async function Page() {
     <>
       {!active.length && <><h1>Programme</h1><Empty>Aucun programme en cours pour le moment.</Empty></>}
       {active.map((p) => (
-        <section key={p.id} className="space-y-3">
+        <section key={p.id} className="space-y-4">
           <h1>{p.title}</h1>
           {p.description && <p className="whitespace-pre-line text-mute">{p.description}</p>}
           <ProgramView program={p} now={now} link />

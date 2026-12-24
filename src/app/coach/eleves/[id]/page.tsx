@@ -17,7 +17,7 @@ import { stats } from "@/lib/stats";
 import { isUuid } from "@/lib/actions-util";
 import { formatDate, today } from "@/lib/dates";
 import { type Event, KINDS, calendarItems, countdown, eventDates, isPast } from "@/lib/events";
-import { LIGHT_TREE, progress, schedule } from "@/lib/program";
+import { VIEW_TREE, progress, schedule } from "@/lib/program";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import type { Checkin, Profile, Program, WorkoutLog } from "@/lib/types";
@@ -46,7 +46,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     supabase.from("profiles").select("*").eq("id", id).eq("role", "eleve").maybeSingle(),
     supabase.from("student_details").select("*").eq("student_id", id).maybeSingle(),
     supabase.from("coach_notes").select("body").eq("student_id", id).maybeSingle(),
-    supabase.from("programs").select(LIGHT_TREE).eq("student_id", id).order("start_date", { ascending: false }),
+    supabase.from("programs").select(VIEW_TREE).eq("student_id", id).order("start_date", { ascending: false }),
     supabase.from("programs").select("id, title").is("student_id", null).eq("archived", false).order("title"),
     supabase.from("workout_logs").select("*, set_logs(*)").eq("student_id", id).order("performed_on", { ascending: false }).limit(200),
     supabase.from("body_weights").select("measured_on, kg").eq("student_id", id).order("measured_on", { ascending: false }).limit(400),

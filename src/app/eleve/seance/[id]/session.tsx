@@ -119,6 +119,18 @@ export function Session({ userId, workout, log, previous, settings, best, fatigu
   };
 
   const exercises = [...workout.workout_exercises].sort((a, b) => a.position - b.position);
+  // Un seul exercice déplié : celui en cours. On passe au suivant quand toutes ses séries sont cochées.
+  const pending = (skip?: string) => exercises.find((e) => e.id !== skip && latest.current.rows.some((r) => r.we === e.id && !r.done))?.id ?? null;
+  const [choice, setChoice] = useState<string | null>(); // undefined : rien touché, on suit l'avancement
+  const open = choice !== undefined ? choice : draft.finished ? null : exercises.find((e) => draft.rows.some((r) => r.we === e.id && !r.done))?.id ?? null;
+  const [panel, setPanel] = useState<"aide" | "disques" | null>(null);
+  const reveal = (id: string | null) => { setChoice(id); setPanel(null); };
+  const advance = (e: (typeof exercises)[number]) => {
+    if (isFree(e) || latest.current.rows.some((r) => r.we === e.id && !r.done)) return;
+    const id = pending(e.id);
+    reveal(id);
+    requestAnimationFrame(() => document.getElementById(id ? `ex-${id}` : "fin")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+  };
   const doneCount = draft.rows.filter((r) => r.done).length;
   // Forme du jour : ajuste seulement les exercices de renfo, jamais les mouvements de compétition.
   const percent = fatigue === 1 ? settings.fatigue_up : fatigue === 3 ? -settings.fatigue_down : 0;
@@ -152,46 +164,50 @@ export function Session({ userId, workout, log, previous, settings, best, fatigu
           <button type="button" className="btn-2" onClick={adapt}>{percent > 0 && "+"}{percent} % sur le renfo</button></section>
       ))}
 
-      {exercises.map((e) => {
-        const mine = draft.rows.filter((r) => r.we === e.id), next = toNumber((mine.find((r) => !r.done) ?? mine[mine.length - 1])?.kg ?? "");
+      <div className="space-y-4">{exercises.map((e, i) => {
+        const mine = draft.rows.filter((r) => r.we === e.id), ticked = mine.filter((r) => r.done).length, full = ticked === mine.length, active = open === e.id;
+        const current = mine.find((r) => !r.done), next = toNumber((current ?? mine[mine.length - 1])?.kg ?? "");
         const last = previous[e.exercise_id];
         const details = [e.rest_seconds > 0 && `Repos ${rest(e.rest_seconds)}`, settings.show_rpe && e.rpe && `RPE ${e.rpe}`, settings.show_tempo && e.tempo && `Tempo ${e.tempo}`].filter(Boolean);
+        const help = Boolean(e.exercises.instructions || e.exercises.video_url), plates = Boolean(e.exercises.lift && next);
+        const Chip = (id: "aide" | "disques", label: string) => <button type="button" aria-expanded={panel === id} onClick={() => setPanel(panel === id ? null : id)} className={`min-h-11 rounded-full px-4 text-sm font-medium ${panel === id ? "bg-accent text-on-accent" : "bg-field"}`}>{label}</button>;
         return (
-          <section key={e.id} className="card space-y-3">
-            <div>
-              <h2>{e.exercises.name}</h2>
-              <p className="font-medium text-accent-ink">{prescription(e, best)}</p>
-              {details.length > 0 && <p className="text-sm text-mute">{details.join(" · ")}</p>}
-              {e.comment && <p className="mt-1 whitespace-pre-line text-sm">{e.comment}</p>}
-              {last && <p className="mt-1 text-sm text-mute">Dernière fois : {last.sort((a, b) => a.set_number - b.set_number).map((x) => `${x.reps ?? "?"}${x.load_kg ? ` × ${show(x.load_kg)} kg` : " reps"}`).join(", ")}</p>}
-            </div>
-            {(e.exercises.instructions || e.exercises.video_url) && (
-              <details className="text-sm"><summary className="py-1 text-mute">Consignes{e.exercises.video_url && " et vidéo"}</summary>
-                <p className="mt-1 whitespace-pre-line">{e.exercises.instructions}</p>
-                {e.exercises.video_url && <a className="link mt-2 inline-block" href={e.exercises.video_url} target="_blank" rel="noreferrer">Voir la vidéo</a>}
-              </details>
-            )}
-            {e.exercises.lift && Boolean(next) && <details className="text-sm"><summary className="py-1 text-mute">Disques pour {num(next!)} kg</summary><div className="mt-2"><Plates kg={next!} bar={e.exercises.lift === "squat" ? 20 : 0} /></div></details>}
+          <section key={e.id} id={`ex-${e.id}`} className={`card scroll-mt-4 p-4 ${active ? "border-2 border-accent" : ""}`}>
+            <h2><button type="button" aria-expanded={active} onClick={() => reveal(active ? null : e.id)} className="flex min-h-11 w-full items-center gap-3 text-left">
+              <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-full font-bold tabular-nums ${full ? "bg-accent text-on-accent" : "bg-field"}`}>{full ? "✓" : i + 1}</span>
+              <span className="min-w-0 flex-1"><span className="block leading-tight">{e.exercises.name}</span><span className="block text-sm font-medium text-accent-ink">{prescription(e, best)}</span></span>
+              <span className="shrink-0 text-sm font-normal tabular-nums text-mute"><span className="sr-only">Séries faites : </span>{ticked} / {mine.length}</span>
+            </button></h2>
+            {active && <div className="mt-3 space-y-4">
+            {(details.length > 0 || e.comment || last) && <div className="space-y-1 text-sm">
+              {e.comment && <p className="whitespace-pre-line text-base">{e.comment}</p>}
+              {details.length > 0 && <p className="text-mute">{details.join(" · ")}</p>}
+              {last && <p className="text-mute">Dernière fois : {[...last].sort((a, b) => a.set_number - b.set_number).map((x) => `${x.reps ?? "?"}${x.load_kg ? ` × ${show(x.load_kg)} kg` : " reps"}`).join(", ")}</p>}
+            </div>}
+            {(help || plates) && <div className="flex flex-wrap gap-2">{help && Chip("aide", e.exercises.video_url ? "Consignes et vidéo" : "Consignes")}{plates && Chip("disques", `Disques pour ${num(next!)} kg`)}</div>}
+            {panel === "aide" && help && <div className="text-sm"><p className="whitespace-pre-line">{e.exercises.instructions}</p>
+              {e.exercises.video_url && <a className="link mt-2 inline-block" href={e.exercises.video_url} target="_blank" rel="noreferrer">Voir la vidéo</a>}</div>}
+            {panel === "disques" && plates && <Plates kg={next!} bar={e.exercises.lift === "squat" ? 20 : 0} />}
             {isEmom(e) && <button type="button" className="btn-2 w-full" disabled={Boolean(emom)} onClick={() => startEmom(e.sets, e.exercises.name)}>Lancer le chrono EMOM ({e.sets} min)</button>}
             <div className="space-y-2">
               <div className="grid grid-cols-[2rem_1fr_1fr_3rem] gap-2 text-sm text-mute" aria-hidden><span>{isEmom(e) ? "Min" : "Série"}</span><span className="pl-3">Kg</span><span className="pl-3">Reps</span><span /></div>
-              {draft.rows.filter((r) => r.we === e.id).map((r) => (
-                <div key={r.n} className="grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2">
-                  <span className="text-center font-semibold tabular-nums">{r.n}</span>
+              {mine.map((r) => (
+                <div key={r.n} className={`grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2 ${r.done ? "opacity-70" : ""}`}>
+                  <span className={`text-center font-semibold tabular-nums ${r === current ? "text-accent-ink" : ""}`}>{r.n}</span>
                   <input className="field" inputMode="decimal" aria-label={`${e.exercises.name}, série ${r.n}, charge en kg`} value={r.kg} onChange={(ev) => edit(r, { kg: ev.target.value })} />
                   <input className="field" inputMode="numeric" aria-label={`${e.exercises.name}, série ${r.n}, répétitions`} value={r.reps} onChange={(ev) => edit(r, { reps: ev.target.value })} />
                   <button type="button" aria-pressed={r.done} aria-label={`${e.exercises.name}, série ${r.n} faite`}
                     className={`h-11 rounded-lg border text-lg font-bold ${r.done ? "border-accent bg-accent text-on-accent" : "border-line bg-field text-mute"}`}
-                    onClick={() => { edit(r, { done: !r.done }); if (!r.done && e.rest_seconds && !isEmom(e) && !emom) setTimer({ end: Date.now() + e.rest_seconds * 1000, total: e.rest_seconds }); }}>✓</button>
+                    onClick={() => { edit(r, { done: !r.done }); setChoice(e.id); if (!r.done) advance(e); if (!r.done && e.rest_seconds && !isEmom(e) && !emom) setTimer({ end: Date.now() + e.rest_seconds * 1000, total: e.rest_seconds }); }}>✓</button>
                 </div>
               ))}
               {isFree(e) && <button type="button" className="btn-2 w-full" onClick={() => addSet(e.id)}>+ Ajouter une série</button>}
-            </div>
+            </div></div>}
           </section>
         );
-      })}
+      })}</div>
 
-      <section className="card space-y-4">
+      <section id="fin" className="card scroll-mt-4 space-y-4">
         <h2>Fin de séance</h2>
         <fieldset>
           <legend className="label">Ton ressenti</legend>

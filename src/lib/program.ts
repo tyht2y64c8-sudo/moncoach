@@ -25,6 +25,8 @@ export function schedule(program: Program, today: string): Planned[] {
 
 export const TREE = "*, program_weeks(*, workouts(*, workout_logs(finished_at, performed_on, feeling, comment), workout_exercises(*, exercises(*))))";
 export const LIGHT_TREE = "*, program_weeks(id, position, note, workouts(id, title, day, position, notes, workout_logs(finished_at, performed_on, feeling, comment)))";
+/** Comme LIGHT_TREE, avec le nom des exercices de chaque séance. */
+export const VIEW_TREE = "*, program_weeks(id, position, note, workouts(id, title, day, position, notes, workout_exercises(position, exercises(name)), workout_logs(finished_at, performed_on, feeling, comment)))";
 
 /** Où en est un élève : programme en cours, séances faites, date de fin. */
 export function progress(programs: Program[], today: string) {
