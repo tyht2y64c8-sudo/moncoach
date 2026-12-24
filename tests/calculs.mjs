@@ -33,4 +33,6 @@ assert.deepEqual(at("2026-12-18", true, true, false), [false, 2, 3]); // derniè
 assert.deepEqual(at("2026-12-18", true, false, true), [true, 2, 3]); // dernière faite, une manquée
 assert.deepEqual(at("2026-12-19", true, true, false), [true, 2, 3]); // dates passées
 assert.equal(progress([], "2026-12-19").finished, false);
+const { WEIGHT_CLASSES } = await import("../src/lib/lifts.ts");
+assert.deepEqual(WEIGHT_CLASSES.Hommes, ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-101 kg", "+101 kg"]);
 console.log("Calculs vérifiés");

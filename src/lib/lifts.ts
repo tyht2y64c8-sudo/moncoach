@@ -7,7 +7,7 @@ export type Attempt = { lift: Lift; n: number; kg: number | null; good: boolean 
 export type Maxes = Partial<Record<Lift, number>>;
 
 /** Catégories de poids FNSL. */
-export const WEIGHT_CLASSES = { Hommes: ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-104 kg", "+104 kg"], Femmes: ["-52 kg", "-57 kg", "-63 kg", "-70 kg", "F +70 kg"] };
+export const WEIGHT_CLASSES = { Hommes: ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-101 kg", "+101 kg"], Femmes: ["-52 kg", "-57 kg", "-63 kg", "-70 kg", "F +70 kg"] };
 
 export const round25 = (kg: number) => Math.round(kg / 2.5) * 2.5;
 export const num = (kg: number) => kg.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
