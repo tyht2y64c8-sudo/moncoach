@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ActionForm, Field } from "@/components/form";
+import { InviteForm } from "@/components/invite";
 import { Empty } from "@/components/ui";
 import { addDays, mondayOf, today } from "@/lib/dates";
 import { LIFTS, LIFT_KEYS, type LiftRecord, maxes, num, total } from "@/lib/lifts";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
-import { inviteStudent } from "../actions";
 
 export const metadata: Metadata = { title: "Élèves" };
 export default async function Page() {
@@ -26,15 +25,7 @@ export default async function Page() {
       <h1>Élèves</h1>
       <details className="card" open={!data.length}>
         <summary className="font-semibold">Inviter un élève</summary>
-        <div className="mt-4"><ActionForm action={inviteStudent} submit="Créer son accès" reset>
-          <div className="grid gap-4 sm:grid-cols-2"><Field label="Nom" name="name" required /><Field label="Email" name="email" type="email" required /></div>
-          <Field label="Objectif (facultatif)" name="objective" />
-          {templates!.length > 0 && <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block"><span className="label">Son programme</span><select name="program" className="field" defaultValue=""><option value="">Plus tard</option>{templates!.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>
-              <span className="mt-1 block text-sm text-mute">Visible par toi et par cet élève uniquement.</span></label>
-            <Field label="Semaine de départ" name="start" type="date" defaultValue={nextMonday} hint="Démarre le lundi de cette semaine." />
-          </div>}
-        </ActionForm></div>
+        <div className="mt-4"><InviteForm templates={templates!} start={nextMonday} /></div>
       </details>
       {!data.length ? <Empty>Tes élèves apparaîtront ici.</Empty> : (
         <ul className="list">

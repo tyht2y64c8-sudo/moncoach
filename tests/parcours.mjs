@@ -150,6 +150,11 @@ await step("personnalisation : nom, couleur, logo, thème, textes, rubriques", a
   const m = await (await eleve.request.get(`${URL_}/manifest.webmanifest`)).json(); assert.equal(m.name, "Sam Training");
   for (const i of m.icons) { const r = await eleve.request.get(URL_ + i.src); assert.equal(r.status(), 200); const b = await r.body(); assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, i.sizes); }
 });
+await step("inviter et supprimer un élève depuis Mon app", async () => {
+  await coach.setViewportSize({ width: 390, height: 844 }); await coach.goto(`${URL_}/coach/personnalisation`); await coach.getByText("Inviter un élève").click(); await coach.getByLabel("Nom", { exact: true }).fill("Zoé Test"); await coach.getByLabel("Email", { exact: true }).fill("zoe@test.fr"); await coach.getByRole("button", { name: "Créer son accès" }).click(); assert.match(await coach.getByLabel("Lien d'accès").inputValue(), /invitation/);
+  const z = coach.locator(".list details", { hasText: "Zoé Test" }); await z.locator("summary").click(); await shot(coach, "38-gerer"); await z.getByLabel("Écris SUPPRIMER").fill("non"); await z.getByRole("button", { name: "Supprimer Zoé Test" }).click(); await see(coach, "Écris SUPPRIMER pour confirmer.");
+  await z.getByLabel("Écris SUPPRIMER").fill("SUPPRIMER"); await z.getByRole("button", { name: "Supprimer Zoé Test" }).click(); await coach.waitForURL("**/coach/eleves"); await see(coach, "Alex Martin"); assert.equal(await coach.getByText("Zoé Test").count(), 0); await coach.setViewportSize({ width: 1200, height: 900 });
+});
 await step("cloisonnement des pages et export des données", async () => {
   await eleve.goto(`${URL_}/coach/eleves`); await eleve.waitForURL("**/eleve"); await eleve.goto(`${URL_}/eleve/profil`);
   const mine = await eleve.getByRole("link", { name: "Télécharger mes données" }).getAttribute("href"); const r = await eleve.request.get(URL_ + mine); assert.equal(r.status(), 200); const j = await r.text(); assert.ok(j.includes("Super séance") && !j.includes("NOTE-SECRETE"));
