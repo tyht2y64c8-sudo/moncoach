@@ -89,6 +89,14 @@ export function Editor({ program, library, settings }: { program: Program; libra
       </div>
       <label className="block"><span className="label">Description pour l'élève</span><textarea className="field" rows={2} value={tree.description} onChange={(e) => update({ ...tree, description: e.target.value })} /></label>
 
+      <details className="text-sm"><summary className="py-1 text-mute">Écrire un EMOM, une vague ou un exercice libre</summary>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          <li><b>EMOM</b> : nombre de minutes dans Séries, puis « 1 EMOM » dans Reps. L&apos;élève a un chrono qui sonne à chaque minute.</li>
+          <li><b>Vague ou montée</b> : 3 séries, « 5 / 3 / 1 » dans Reps et « 100 / 107,5 / 115 kg » dans Charge. Chaque série a ses propres valeurs.</li>
+          <li><b>Exercice libre</b> : 1 série et « Libre » dans Reps. L&apos;élève ajoute ses séries.</li>
+          <li><b>Poids du corps</b> : « PDC » dans Charge. <b>Lesté</b> : « +10 kg ».</li>
+        </ul></details>
+
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Semaines">
         {tree.weeks.map((w, i) => <button key={w.id} type="button" aria-pressed={w.id === week.id} onClick={() => setCurrent(i)} className={`min-h-11 shrink-0 rounded-lg px-4 font-medium ${w.id === week.id ? "bg-accent text-on-accent" : "bg-card"}`}>S{i + 1}</button>)}
         <button type="button" className="btn-2 shrink-0" onClick={() => { update({ ...tree, weeks: [...tree.weeks, { id: uid(), note: "", workouts: [] }] }); setCurrent(tree.weeks.length); }}>+ Semaine</button>

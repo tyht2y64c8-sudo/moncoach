@@ -17,6 +17,4 @@ export function Logo({ name, version, size = 32 }: { name: string; version: stri
 export function Empty({ children }: { children: React.ReactNode }) {
   return <div className="rounded-xl border border-dashed border-line p-6 text-center text-mute">{children}</div>;
 }
-export const prescription = (e: { sets: number; reps: string; load: string }) =>
-  [`${e.sets} × ${e.reps || "—"}`, e.load].filter(Boolean).join(" · ");
 export const rest = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60}` : ""}` : `${s} s`);

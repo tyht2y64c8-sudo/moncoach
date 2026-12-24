@@ -59,8 +59,21 @@ export async function inviteStudent(_: ActionResult, d: FormData): Promise<Actio
   const { error: e1 } = await root.from("profiles").insert({ id, role: "eleve", full_name: name, email });
   const { error: e2 } = e1 ? { error: e1 } : await root.from("student_details").insert({ student_id: id, objective: text(d, "objective") });
   if (e2) { await root.auth.admin.deleteUser(id); return fail(e2); }
+  // Programme choisi dès l'invitation : l'élève reçoit sa propre copie.
+  let assigned = "";
+  const program = text(d, "program", 36), start = text(d, "start", 10);
+  if (isUuid(program)) {
+    const supabase = await db();
+    const { data: source } = await supabase.from("programs").select("title").eq("id", program).is("student_id", null).maybeSingle();
+    const { error: e3 } = source && isDate(start)
+      ? await supabase.rpc("copy_program", { p_source: program, p_title: source.title, p_student: id, p_start: mondayOf(start) })
+      : { error: new Error("Modèle ou date invalide") };
+    if (e3) console.error("Assignation", e3.message);
+    assigned = e3 ? "Attention : le programme n'a pas pu être donné, assigne-le depuis sa fiche. " : `Programme « ${source!.title} » donné. `;
+  }
   revalidatePath("/coach", "layout");
-  return deliver(id, email);
+  const sent = await deliver(id, email);
+  return sent.ok ? { ...sent, ok: assigned + sent.ok } : sent;
 }
 
 async function findStudent(id: string) {

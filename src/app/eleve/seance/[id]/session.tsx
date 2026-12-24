@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { prescription, rest } from "@/components/ui";
+import { rest } from "@/components/ui";
 import { FEELINGS } from "@/lib/dates";
+import { isEmom, isFree, prescription, target } from "@/lib/sets";
 import type { SetLog, Settings, Workout, WorkoutLog } from "@/lib/types";
 import { saveLog } from "../../actions";
+import { EmomTimer } from "./emom";
 
 type Row = { we: string; n: number; reps: string; kg: string; done: boolean };
 type Draft = { rows: Row[]; feeling: number | null; comment: string; finished: boolean };
@@ -12,14 +14,17 @@ const toNumber = (v: string) => { const n = parseFloat(v.replace(",", ".")); ret
 const show = (n: number | null | undefined) => (n === null || n === undefined ? "" : String(n).replace(".", ","));
 
 function initial(workout: Workout, log: WorkoutLog | null, previous: Record<string, SetLog[]>): Draft {
-  const rows = workout.workout_exercises.flatMap((e) =>
-    Array.from({ length: e.sets }, (_, i): Row => {
+  const rows = workout.workout_exercises.flatMap((e) => {
+    // Exercice libre : on retrouve aussi les séries ajoutées par l'élève.
+    const count = isFree(e) ? Math.max(e.sets, ...(log?.set_logs ?? []).filter((s) => s.workout_exercise_id === e.id).map((s) => s.set_number)) : e.sets;
+    return Array.from({ length: count }, (_, i): Row => {
       const saved = log?.set_logs.find((s) => s.workout_exercise_id === e.id && s.set_number === i + 1);
       if (saved) return { we: e.id, n: i + 1, reps: show(saved.reps), kg: show(saved.load_kg), done: saved.done };
       const last = previous[e.exercise_id]?.find((s) => s.set_number === i + 1);
-      const target = /^\s*(\d+(?:[.,]\d+)?)\s*(kg)?\s*$/i.exec(e.load)?.[1];
-      return { we: e.id, n: i + 1, reps: /^\d+/.exec(e.reps.trim())?.[0] ?? "", kg: target?.replace(".", ",") ?? show(last?.load_kg), done: false };
-    }));
+      const t = target(e, i + 1);
+      return { we: e.id, n: i + 1, reps: t.reps, kg: t.kg ?? (t.bodyweight ? "" : show(last?.load_kg)), done: false };
+    });
+  });
   return { rows, feeling: log?.feeling ?? null, comment: log?.comment ?? "", finished: Boolean(log?.finished_at) };
 }
 
@@ -31,6 +36,7 @@ export function Session({ userId, workout, log, previous, settings }: {
   const [sync, setSync] = useState<"ok" | "saving" | "error" | "idle">("idle");
   const [message, setMessage] = useState("");
   const [timer, setTimer] = useState<{ end: number; total: number } | null>(null);
+  const [emom, setEmom] = useState<{ start: number; minutes: number; name: string; audio: AudioContext | null } | null>(null);
   const latest = useRef(draft);
   const version = useRef(0);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
@@ -76,12 +82,15 @@ export function Session({ userId, workout, log, previous, settings }: {
       const saved = JSON.parse(localStorage.getItem(key) ?? "null") as Draft | null;
       if (saved) {
         const base = latest.current;
-        change({ ...saved, finished: saved.finished || base.finished, rows: base.rows.map((r) => saved.rows.find((s) => s.we === r.we && s.n === r.n) ?? r) }, true);
+        change({ ...saved, finished: saved.finished || base.finished, rows: [
+          ...base.rows.map((r) => saved.rows.find((s) => s.we === r.we && s.n === r.n) ?? r),
+          ...saved.rows.filter((s) => !base.rows.some((r) => r.we === s.we && r.n === s.n) && workout.workout_exercises.some((e) => e.id === s.we && isFree(e))),
+        ] }, true);
       }
     } catch { localStorage.removeItem(key); }
     window.addEventListener("online", push);
     return () => window.removeEventListener("online", push);
-  }, [key, change, push]);
+  }, [key, change, push, workout.workout_exercises]);
 
   useEffect(() => {
     if (sync !== "error") return;
@@ -91,6 +100,17 @@ export function Session({ userId, workout, log, previous, settings }: {
 
   const edit = (row: Row, patch: Partial<Row>) =>
     change({ ...latest.current, rows: latest.current.rows.map((r) => (r.we === row.we && r.n === row.n ? { ...r, ...patch } : r)) }, "done" in patch);
+
+  const addSet = (we: string) => {
+    const mine = latest.current.rows.filter((r) => r.we === we), last = mine[mine.length - 1];
+    if (mine.length < 20) change({ ...latest.current, rows: [...latest.current.rows, { we, n: mine.length + 1, reps: last?.reps ?? "", kg: last?.kg ?? "", done: false }] });
+  };
+  const startEmom = (minutes: number, name: string) => {
+    // Le son doit être créé pendant l'appui, sinon l'iPhone le bloque.
+    let audio: AudioContext | null = null;
+    try { audio = new AudioContext(); void audio.resume(); } catch { /* chrono sans son */ }
+    setTimer(null); setEmom({ start: Date.now() + 5000, minutes, name, audio });
+  };
 
   const exercises = [...workout.workout_exercises].sort((a, b) => a.position - b.position);
   const doneCount = draft.rows.filter((r) => r.done).length;
@@ -125,8 +145,9 @@ export function Session({ userId, workout, log, previous, settings }: {
                 {e.exercises.video_url && <a className="link mt-2 inline-block" href={e.exercises.video_url} target="_blank" rel="noreferrer">Voir la vidéo</a>}
               </details>
             )}
+            {isEmom(e) && <button type="button" className="btn-2 w-full" disabled={Boolean(emom)} onClick={() => startEmom(e.sets, e.exercises.name)}>Lancer le chrono EMOM ({e.sets} min)</button>}
             <div className="space-y-2">
-              <div className="grid grid-cols-[2rem_1fr_1fr_3rem] gap-2 text-sm text-mute" aria-hidden><span>Série</span><span className="pl-3">Kg</span><span className="pl-3">Reps</span><span /></div>
+              <div className="grid grid-cols-[2rem_1fr_1fr_3rem] gap-2 text-sm text-mute" aria-hidden><span>{isEmom(e) ? "Min" : "Série"}</span><span className="pl-3">Kg</span><span className="pl-3">Reps</span><span /></div>
               {draft.rows.filter((r) => r.we === e.id).map((r) => (
                 <div key={r.n} className="grid grid-cols-[2rem_1fr_1fr_3rem] items-center gap-2">
                   <span className="text-center font-semibold tabular-nums">{r.n}</span>
@@ -134,9 +155,10 @@ export function Session({ userId, workout, log, previous, settings }: {
                   <input className="field" inputMode="numeric" aria-label={`${e.exercises.name}, série ${r.n}, répétitions`} value={r.reps} onChange={(ev) => edit(r, { reps: ev.target.value })} />
                   <button type="button" aria-pressed={r.done} aria-label={`${e.exercises.name}, série ${r.n} faite`}
                     className={`h-11 rounded-lg border text-lg font-bold ${r.done ? "border-accent bg-accent text-on-accent" : "border-line bg-field text-mute"}`}
-                    onClick={() => { edit(r, { done: !r.done }); if (!r.done && e.rest_seconds) setTimer({ end: Date.now() + e.rest_seconds * 1000, total: e.rest_seconds }); }}>✓</button>
+                    onClick={() => { edit(r, { done: !r.done }); if (!r.done && e.rest_seconds && !isEmom(e) && !emom) setTimer({ end: Date.now() + e.rest_seconds * 1000, total: e.rest_seconds }); }}>✓</button>
                 </div>
               ))}
+              {isFree(e) && <button type="button" className="btn-2 w-full" onClick={() => addSet(e.id)}>+ Ajouter une série</button>}
             </div>
           </section>
         );
@@ -161,9 +183,10 @@ export function Session({ userId, workout, log, previous, settings }: {
           : <button type="button" className="btn w-full" onClick={() => {
               const left = draft.rows.length - doneCount;
               if (left && !window.confirm(`${left} série${left > 1 ? "s ne sont pas cochées" : " n'est pas cochée"}. Terminer quand même ?`)) return;
-              setTimer(null); change({ ...latest.current, finished: true }, true);
+              setTimer(null); setEmom(null); change({ ...latest.current, finished: true }, true);
             }}>Terminer la séance</button>}
       </section>
+      {emom && <EmomTimer key={emom.start} {...emom} onClose={() => setEmom(null)} />}
       {timer && <RestTimer key={timer.end} timer={timer} onClose={() => setTimer(null)} onAdd={() => setTimer({ end: Math.max(timer.end, Date.now()) + 15000, total: timer.total + 15 })} />}
     </>
   );

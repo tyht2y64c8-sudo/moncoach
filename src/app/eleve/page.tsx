@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Empty, StatusTag, prescription } from "@/components/ui";
+import { Empty, StatusTag } from "@/components/ui";
+import { prescription } from "@/lib/sets";
 import { DAYS, formatDate, today } from "@/lib/dates";
 import { TREE, schedule } from "@/lib/program";
 import { getSettings, requireStudent } from "@/lib/session";
