@@ -4,6 +4,7 @@ import { changePassword, setConsent } from "@/app/actions";
 import { AthleteCard } from "@/components/athlete";
 import { BackgroundPicker } from "@/components/background";
 import { ActionForm, Field } from "@/components/form";
+import { DepthSettings } from "@/components/depth";
 import { InkPicker } from "@/components/ink-picker";
 import { Logout } from "@/components/logout";
 import { NewPassword } from "@/components/password";
@@ -27,6 +28,7 @@ export default async function Page() {
       </dl>
       <section className="card space-y-4"><h2>Couleur du texte</h2><InkPicker ink={await getInk()} /></section>
       <section className="card space-y-4"><h2>Ma photo de fond</h2><BackgroundPicker src={photo?.src ?? null} veil={photo?.veil ?? 65} /></section>
+      <section className="card space-y-3"><h2>Effets 4D</h2><DepthSettings /></section>
       <section className="card space-y-2">
         <h2>Installer l'application</h2>
         <p><strong>iPhone :</strong> dans Safari, touche Partager, puis « Sur l'écran d'accueil ».</p>

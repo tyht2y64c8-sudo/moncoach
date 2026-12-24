@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { getInk, getSettings } from "@/lib/session";
 import { themeVars } from "@/lib/theme";
+import { Depth } from "@/components/depth";
 import { RegisterWorker } from "@/components/register-worker";
 import "./globals.css";
 
@@ -24,7 +25,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [s, ink] = await Promise.all([getSettings(), getInk()]);
   return (
     <html lang="fr" data-theme={s.theme} style={themeVars(s.accent, s.theme, ink)}>
-      <body><div className="decor" aria-hidden />{children}<RegisterWorker /></body>
+      <body><div className="decor" aria-hidden />{children}<Depth /><RegisterWorker /></body>
     </html>
   );
 }

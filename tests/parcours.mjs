@@ -168,6 +168,22 @@ await step("couleur du texte choisie par l'élève, pour lui seul", async () => 
   await eleve.goto(`${URL_}/eleve/profil`); await eleve.getByLabel("Autre couleur").fill("#101010"); await eleve.getByRole("button", { name: "Appliquer" }).click(); await see(eleve, "✓ Couleur appliquée"); assert.ok(Number((await ink(eleve)).match(/\d+/)[0]) > 120, "couleur illisible non corrigée");
   await eleve.reload(); await eleve.getByRole("button", { name: "D'origine" }).click(); await eleve.waitForFunction(() => !document.documentElement.style.getPropertyValue("--ink")); assert.equal(await ink(eleve), before);
 });
+await step("relief animé : suit le pointeur, se désactive", async () => {
+  // En bas de page, toutes les cartes visibles sont redressées et nettes.
+  await coach.setViewportSize({ width: 390, height: 844 });
+  for (const [p, path] of [[eleve, "/eleve"], [eleve, "/eleve/programme"], [eleve, "/eleve/progres"], [eleve, "/eleve/profil"], [coach, "/coach"], [coach, "/coach/eleves"], [coach, "/coach/programmes"], [coach, "/coach/personnalisation"]]) {
+    await p.goto(URL_ + path); await p.evaluate(async () => { scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 250)); });
+    const dim = await p.evaluate(() => [...document.querySelectorAll("main :is(.card, .list, .athlete, .folder)")].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && Number(getComputedStyle(e).opacity) < 0.99; }).map((e) => e.innerText.slice(0, 40)));
+    assert.deepEqual(dim, [], `cartes ternes en bas de ${path}`);
+  }
+  await coach.setViewportSize({ width: 1200, height: 900 });
+  const slope = (p) => p.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".wheel")).getPropertyValue("--ry")) || 0);
+  for (const [p, home, set] of [[coach, "/coach", "/coach/personnalisation"], [eleve, "/eleve", "/eleve/profil"]]) {
+    await p.goto(URL_ + home); await p.waitForLoadState("networkidle"); await p.mouse.move(10, 300); await p.waitForFunction(() => parseFloat(document.querySelector(".wheel").style.getPropertyValue("--ry")) < -8);
+    await shot(p, `53-relief${home.replace("/", "-")}`); await p.goto(URL_ + set); await p.getByLabel("Relief animé").uncheck(); await p.goto(URL_ + home); await p.waitForLoadState("networkidle"); await p.mouse.move(20, 300); await p.waitForTimeout(400); assert.equal(await slope(p), 0); assert.equal(await p.locator(".dust").isVisible(), false);
+    await p.goto(URL_ + set); await p.getByLabel("Relief animé").check();
+  }
+});
 await step("photo de fond du coach, sans toucher à ses élèves", async () => {
   await coach.setViewportSize({ width: 390, height: 844 }); await coach.goto(`${URL_}/coach/personnalisation`);
   await coach.locator('input[type="file"]').first().setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await eleve.screenshot() }); await coach.getByLabel("Aperçu de ton fond").waitFor(); await coach.getByRole("button", { name: "Enregistrer mon fond" }).click(); await see(coach, "Fond enregistré"); await coach.locator(".photo").waitFor({ state: "attached" });

@@ -179,3 +179,38 @@ a.card:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--shin
 .folder:active { transform: translateY(3px); }
 .folder-alert { outline: 2px solid var(--accent); outline-offset: -2px; }
 .folder-alert::before { background: var(--accent); }
+
+/* ───── Relief animé (« 4D ») : la profondeur réagit au mouvement et au temps. ───── */
+.dust { position: fixed; inset: 0 0 auto; height: 100lvh; z-index: -1; overflow: hidden; pointer-events: none; }
+.dust i { position: absolute; top: 100%; border-radius: 50%; background: color-mix(in srgb, var(--accent) 70%, white); animation: dust linear infinite; }
+@keyframes dust { to { transform: translate3d(28px, -108lvh, 0); } }
+.decor, .photo { scale: 1.09; animation: breathe 16s ease-in-out infinite alternate; }
+@keyframes breathe { to { scale: 1.15; } }
+
+/* Le menu s'incline ; ses boutons flottent au-dessus du disque. */
+.wheel { transform: perspective(760px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; }
+/* L'anneau tourne dans un carré plus large que l'écran : on coupe sur les côtés, pas en hauteur. */
+.wheel-box { overflow-x: clip; margin-inline: -1rem; padding-inline: 1rem; }
+.wheel > ul { position: absolute; inset: 0; transform-style: preserve-3d; }
+.wheel li { transform: translateZ(26px); }
+.wheel-center { transform: translateZ(48px); }
+.wheel::before {
+  content: ""; position: absolute; inset: 1.5%; border-radius: 50%; pointer-events: none; animation: orbit 7s linear infinite;
+  background: conic-gradient(transparent 0 70%, color-mix(in srgb, var(--accent) 55%, white) 96%, transparent);
+  mask: radial-gradient(closest-side, transparent 95.5%, #000 96.5%);
+}
+@keyframes orbit { to { rotate: 1turn; } }
+
+/* Les cartes se redressent en entrant dans l'écran. */
+@supports (animation-timeline: view()) {
+  main :is(.card, .list, .athlete, .folder):not(:is(.card, .list, details) *) { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 170px; }
+  /* Pivot en haut, bas de la carte vers l'arrière : elle ne dépasse jamais de l'écran. */
+  @keyframes rise { from { transform-origin: 50% 0; transform: perspective(900px) translateY(26px) rotateX(-16deg) scale(0.94); opacity: 0.45; } to { transform-origin: 50% 0; transform: perspective(900px); opacity: 1; } }
+}
+[data-effets="off"] :is(.decor, .photo, .wheel::before, .card, .list, .athlete, .folder) { animation: none !important; }
+[data-effets="off"] .wheel::before, [data-effets="off"] .dust { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .decor, .photo, main :is(.card, .list, .athlete, .folder) { animation: none !important; }
+  .wheel::before, .dust { display: none; }
+}
+@media print { .dust { display: none; } }

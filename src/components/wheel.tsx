@@ -7,7 +7,7 @@ type Item = { href: string; label: string; count?: number };
 export function Wheel({ center, items }: { center: { href: string; top: string; main: string }; items: (Item | false)[] }) {
   const list = items.filter((i): i is Item => Boolean(i));
   return (
-    <nav aria-label="Menu" className="wheel">
+    <div className="wheel-box"><nav aria-label="Menu" className="wheel">
       <ul>
         {list.map(({ href, label, count }, i) => {
           const a = (i / list.length) * 2 * Math.PI, at = (v: number) => `${(50 + 37.5 * v).toFixed(2)}%`;
@@ -23,6 +23,6 @@ export function Wheel({ center, items }: { center: { href: string; top: string; 
         })}
       </ul>
       <Link href={center.href} className="wheel-center bg-accent"><span className="line-clamp-2 text-xs font-medium leading-tight">{center.top}</span><span className="text-xl font-extrabold leading-tight">{center.main}</span></Link>
-    </nav>
+    </nav></div>
   );
 }

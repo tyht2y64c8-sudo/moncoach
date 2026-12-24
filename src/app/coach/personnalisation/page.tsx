@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { changePassword } from "@/app/actions";
 import { BackgroundPicker } from "@/components/background";
+import { DepthSettings } from "@/components/depth";
 import { ActionForm, Area, Field } from "@/components/form";
 import { InviteForm } from "@/components/invite";
 import { Logout } from "@/components/logout";
@@ -38,6 +39,7 @@ export default async function Page() {
           </details>))}</div>}
       </section>
       <section className="card space-y-4"><h2>Ma photo de fond</h2><BackgroundPicker coach src={photo?.src ?? null} veil={photo?.veil ?? 65} /></section>
+      <section className="card space-y-3"><h2>Effets 4D</h2><DepthSettings /></section>
       <div><h2>Réglages de l&apos;application</h2><p className="text-mute">Ils s&apos;appliquent tout de suite pour tous tes élèves.</p></div>
       <ActionForm action={saveSettings} submit="Publier les modifications" className="space-y-6">
         <section className="card space-y-4"><h2>Identité</h2>
