@@ -74,3 +74,27 @@ export async function markRead(student: string) {
   await (await db()).from("messages").update({ read_at: new Date().toISOString() }).eq("student_id", student).eq("from_coach", me.role !== "coach").is("read_at", null);
   refresh();
 }
+
+// Photo de fond : chacun, élève ou coach, ne gère que la sienne.
+export async function saveBackground(_: ActionResult, d: FormData): Promise<ActionResult> {
+  const profile = await getProfile();
+  if (!profile?.active) return EXPIRED;
+  const image = String(d.get("image") ?? ""), veil = Math.min(90, Math.max(50, Math.round(Number(d.get("veil"))) || 65));
+  // Signature d'un fichier JPEG.
+  if (image && (!/^\/9j\/[A-Za-z0-9+/=]+$/.test(image) || image.length >= 900_000)) return { error: "Cette photo n'est pas utilisable. Essaie-en une autre." };
+  const table = (await db()).from("backgrounds"), updated_at = new Date().toISOString();
+  const { data, error } = image ? await table.upsert({ student_id: profile.id, image, veil, updated_at }).select("veil") : await table.update({ veil }).eq("student_id", profile.id).select("veil");
+  if (error) return fail(error, "La photo n'est pas enregistrée. Réessaie.");
+  if (!data.length) return { error: "Choisis d'abord une photo." };
+  refresh();
+  return { ok: "Fond enregistré." };
+}
+
+export async function deleteBackground(_: ActionResult, _d: FormData): Promise<ActionResult> {
+  const profile = await getProfile();
+  if (!profile?.active) return EXPIRED;
+  const { error } = await (await db()).from("backgrounds").delete().eq("student_id", profile.id);
+  if (error) return fail(error);
+  refresh();
+  return { ok: "Photo retirée." };
+}

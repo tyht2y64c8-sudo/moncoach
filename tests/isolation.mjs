@@ -60,6 +60,10 @@ await check("records, feuille de match, forme et messages : chacun chez soi", as
   await none(t("backgrounds").update({ image: "/9j/x" }).eq("student_id", lea.id).select(), "modif photo");
   await none(t("backgrounds").delete().eq("student_id", lea.id).select(), "suppr photo");
   await none(coach.c.from("backgrounds").select("*"), "photo vue par le coach");
+  await none(coach.c.from("backgrounds").upsert({ student_id: lea.id, image: "/9j/x" }).select(), "photo remplacée par le coach");
+  await none(coach.c.from("backgrounds").delete().eq("student_id", lea.id).select(), "photo supprimée par le coach");
+  assert.equal((await good(coach.c.from("backgrounds").insert({ student_id: coach.id, image: "/9j/coach" }).select("image"))).length, 1);
+  await none(t("backgrounds").select("*"), "photo du coach vue par un élève");
   await none(t("messages").insert({ student_id: lea.id, from_coach: false, body: "x" }).select(), "message");
   await none(t("messages").insert({ student_id: karim.id, from_coach: false, body: "x", log_id: leaLog.id }).select(), "message lié à une séance étrangère");
   await none(t("messages").update({ read_at: "2026-01-01" }).eq("student_id", lea.id).select(), "lu");

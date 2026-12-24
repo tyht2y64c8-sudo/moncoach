@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { changePassword } from "@/app/actions";
+import { BackgroundPicker } from "@/components/background";
 import { ActionForm, Area, Field } from "@/components/form";
 import { InviteForm } from "@/components/invite";
 import { Logout } from "@/components/logout";
 import { NewPassword } from "@/components/password";
+import { getBackground } from "@/lib/athlete";
 import { addDays, mondayOf, today } from "@/lib/dates";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -13,7 +15,7 @@ import { Look } from "./look";
 export const metadata: Metadata = { title: "Mon app" };
 const ZONES = ["Europe/Paris", "Europe/Brussels", "Europe/Zurich", "Europe/Luxembourg", "America/Montreal", "America/Martinique", "America/Guadeloupe", "America/Cayenne", "Indian/Reunion", "Indian/Mayotte", "Pacific/Noumea", "Pacific/Tahiti", "Africa/Casablanca", "Africa/Tunis", "Africa/Algiers", "Africa/Dakar", "Africa/Abidjan"];
 export default async function Page() {
-  await requireCoach();
+  const photo = await getBackground((await requireCoach()).id);
   const s = await getSettings(), supabase = await db();
   const [students, templates] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, active").eq("role", "eleve").order("full_name"),
@@ -35,6 +37,7 @@ export default async function Page() {
                 <Field label="Écris SUPPRIMER pour confirmer" name="confirm" autoComplete="off" required hint="Compte, programmes et historique seront effacés sans retour possible." /></ActionForm></div></div>
           </details>))}</div>}
       </section>
+      <section className="card space-y-4"><h2>Ma photo de fond</h2><BackgroundPicker coach src={photo?.src ?? null} veil={photo?.veil ?? 65} /></section>
       <div><h2>Réglages de l&apos;application</h2><p className="text-mute">Ils s&apos;appliquent tout de suite pour tous tes élèves.</p></div>
       <ActionForm action={saveSettings} submit="Publier les modifications" className="space-y-6">
         <section className="card space-y-4"><h2>Identité</h2>

@@ -1,4 +1,4 @@
--- Photo de fond choisie par l'élève. Visible par lui seul : aucune règle pour le coach.
+-- Photo de fond choisie par chacun, élève ou coach. Visible par son propriétaire seul : le coach ne voit pas celles des élèves.
 create table public.backgrounds (
   student_id uuid primary key references public.profiles (id) on delete cascade,
   image text not null check (length(image) < 900000), -- JPEG en base64

@@ -1,7 +1,7 @@
 import { getProfile } from "@/lib/session";
 import { db } from "@/lib/supabase";
 
-/** Photo de fond de l'élève connecté. Personne d'autre ne peut la demander. */
+/** Photo de fond de la personne connectée. Personne d'autre ne peut la demander. */
 export async function GET() {
   const me = await getProfile();
   if (!me?.active) return new Response(null, { status: 403 });

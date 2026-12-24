@@ -152,9 +152,15 @@ await step("photo de fond de l'élève : choisie, visible par lui seul, retirée
   await eleve.goto(`${URL_}/eleve`); await eleve.waitForLoadState("networkidle"); await shot(eleve, "41-fond-accueil"); await eleve.goto(`${URL_}/eleve/progres`); await shot(eleve, "42-fond-progres");
   await eleve.goto(`${URL_}/eleve/profil`); await eleve.getByRole("button", { name: "Retirer ma photo" }).click(); await eleve.locator(".photo").waitFor({ state: "detached" });
 });
+await step("photo de fond du coach, sans toucher à ses élèves", async () => {
+  await coach.setViewportSize({ width: 390, height: 844 }); await coach.goto(`${URL_}/coach/personnalisation`);
+  await coach.locator('input[type="file"]').first().setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: await eleve.screenshot() }); await coach.getByLabel("Aperçu de ton fond").waitFor(); await coach.getByRole("button", { name: "Enregistrer mon fond" }).click(); await see(coach, "Fond enregistré"); await coach.locator(".photo").waitFor({ state: "attached" });
+  await coach.goto(`${URL_}/coach`); assert.equal(await coach.locator(".photo").count(), 1); await shot(coach, "43-fond-coach"); await eleve.goto(`${URL_}/eleve`); assert.equal(await eleve.locator(".photo").count(), 0);
+  await coach.goto(`${URL_}/coach/personnalisation`); await coach.getByRole("button", { name: "Retirer ma photo" }).click(); await coach.locator(".photo").waitFor({ state: "detached" }); await coach.setViewportSize({ width: 1200, height: 900 });
+});
 await step("personnalisation : nom, couleur, logo, thème, textes, rubriques", async () => {
   await coach.goto(`${URL_}/coach/personnalisation`); await coach.getByLabel("Nom de l'application").fill("Sam Training"); await coach.getByLabel("Accueil de l'élève").fill("On y va !"); await coach.getByRole("button", { name: "Bleu" }).click(); await coach.getByLabel("Clair, uni").check(); await coach.getByLabel("RPE dans les programmes").uncheck(); await coach.getByLabel("Bouton « Contacter mon coach »").fill("06 12 34 56 78");
-  const png = await eleve.screenshot(); await coach.locator('input[type="file"]').setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png }); await coach.waitForFunction(() => document.querySelector('input[name="logo"]').value.length > 100);
+  const png = await eleve.screenshot(); await coach.locator('input[type="file"]').last().setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png }); await coach.waitForFunction(() => document.querySelector('input[name="logo"]').value.length > 100);
   await coach.getByRole("button", { name: "Publier les modifications" }).click(); await see(coach, "Modifications publiées"); await shot(coach, "12-personnalisation");
   await eleve.goto(`${URL_}/eleve`); await see(eleve, "On y va !"); await see(eleve, "Sam Training"); assert.equal(await eleve.locator("html").getAttribute("data-theme"), "clair"); assert.equal(await eleve.getByRole("link", { name: "Contacter mon coach" }).getAttribute("href"), "tel:0612345678"); await shot(eleve, "13-theme-clair");
   await eleve.goto(sessionUrl); assert.equal(await eleve.getByText("RPE 8").count(), 0);

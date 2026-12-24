@@ -1,10 +1,15 @@
 "use client";
 import { useState } from "react";
-import { deleteBackground, saveBackground } from "@/app/eleve/actions";
+import { deleteBackground, saveBackground } from "@/app/athlete-actions";
 import { ActionForm } from "./form";
 
+/** Photo de fond affichée derrière toutes les pages d'un espace. */
+export function Photo({ photo }: { photo: { src: string; veil: number } | null }) {
+  return photo && <div aria-hidden className="photo" style={{ backgroundImage: `url("${photo.src}")`, "--dim": photo.veil / 100 } as React.CSSProperties} />;
+}
+
 /** Choix de la photo de fond : réduite dans le téléphone avant l'envoi, sans ses données de localisation. */
-export function BackgroundPicker({ src, veil }: { src: string | null; veil: number }) {
+export function BackgroundPicker({ src, veil, coach }: { src: string | null; veil: number; coach?: boolean }) {
   const [image, setImage] = useState("");
   const [dim, setDim] = useState(veil);
   const [error, setError] = useState("");
@@ -43,7 +48,7 @@ export function BackgroundPicker({ src, veil }: { src: string | null; veil: numb
         </>}
       </ActionForm>
       {src && <ActionForm action={async (p, d) => { const r = await deleteBackground(p, d); if (r.ok) setImage(""); return r; }} submit="Retirer ma photo" danger />}
-      <p className="text-sm text-mute">Toi seul vois cette photo, même ton coach ne la voit pas dans l&apos;application.</p>
+      <p className="text-sm text-mute">{coach ? "Toi seul vois cette photo. Tes élèves gardent leur propre fond." : "Toi seul vois cette photo, même ton coach ne la voit pas dans l'application."}</p>
     </div>
   );
 }
