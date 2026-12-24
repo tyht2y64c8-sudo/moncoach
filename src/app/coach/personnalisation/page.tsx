@@ -23,7 +23,7 @@ export default async function Page() {
   ]);
   const bad = students.error ?? templates.error;
   if (bad) throw new Error(bad.message);
-  const toggles = [["show_progress", "Courbes de charge", s.show_progress], ["show_body_weight", "Suivi du poids du corps", s.show_body_weight], ["show_rpe", "RPE dans les programmes", s.show_rpe], ["show_tempo", "Tempo dans les programmes", s.show_tempo], ["show_checkin", "Forme du jour avant la séance", s.show_checkin], ["show_messages", "Messagerie coach / élève", s.show_messages], ["show_tools", "Outils (disques, échauffement, pourcentages)", s.show_tools], ["show_guides", "Guides", s.show_guides]] as const;
+  const toggles = [["show_progress", "Courbes de charge", s.show_progress], ["show_body_weight", "Suivi du poids du corps", s.show_body_weight], ["show_rpe", "RPE dans les programmes", s.show_rpe], ["show_tempo", "Tempo dans les programmes", s.show_tempo], ["show_checkin", "Forme du jour", s.show_checkin], ["show_messages", "Messagerie coach / élève", s.show_messages], ["show_tools", "Outils (disques, échauffement, pourcentages)", s.show_tools], ["show_guides", "Guides", s.show_guides]] as const;
   return (
     <>
       <h1>Mon app</h1>

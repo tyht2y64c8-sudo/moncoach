@@ -3,6 +3,7 @@ import { sendMessage } from "@/app/athlete-actions";
 import { Tiles } from "@/components/athlete";
 import { ActionForm } from "@/components/form";
 import { Empty } from "@/components/ui";
+import { Wheel } from "@/components/wheel";
 import { FEELINGS, addDays, formatDate, mondayOf, today } from "@/lib/dates";
 import { type Event, KINDS, countdown, eventDates } from "@/lib/events";
 import { LIGHT_TREE, schedule } from "@/lib/program";
@@ -52,13 +53,19 @@ export default async function Page() {
   }).sort((a, b) => a.n - b.n);
   const done = rows.reduce((n, r) => n + r.done, 0), planned = rows.reduce((n, r) => n + r.planned, 0), replied = new Set(answered.data!.map((m) => m.log_id));
   const comps = events.data!.filter((e) => e.kind === "competition").length;
-  const shortcuts = [["/coach/calendrier", "Calendrier d'équipe"], ["/coach/messages", "Messages"], ["/coach/guides", "Guides"], ["/coach/outils", "Outils"]].filter(([h]) => s.show_messages || h !== "/coach/messages");
   return (
     <>
       <h1>Suivi de la semaine</h1>
       <Tiles items={[[`${done} / ${planned}`, "séances cette semaine"], [String(rows.length), rows.length > 1 ? "élèves actifs" : "élève actif"], [String(comps), comps > 1 ? "compétitions à venir" : "compétition à venir"]]} />
-      <nav aria-label="Raccourcis" className="grid grid-cols-2 gap-3 md:grid-cols-4">{shortcuts.map(([href, label]) => <Link key={href} href={href} className="btn-2">{label}</Link>)}</nav>
-      {todo.length > 0 && <section className="space-y-3"><h2>À traiter</h2><ul className="list">{todo.map((t, i) => (
+      <Wheel
+        center={todo.length ? { href: "#a-traiter", top: "À traiter", main: String(todo.length) } : { href: "/coach/eleves", top: "Équipe", main: "À jour ✓" }}
+        items={[
+          { href: "/coach/eleves", label: "Élèves" }, { href: "/coach/programmes", label: "Programmes" }, { href: "/coach/calendrier", label: "Calendrier" },
+          s.show_messages && { href: "/coach/messages", label: "Messages", count: unread.data!.length },
+          { href: "/coach/exercices", label: "Exercices" }, { href: "/coach/guides", label: "Guides" }, { href: "/coach/outils", label: "Outils" },
+          { href: "/coach/personnalisation", label: "Mon app" },
+        ]} />
+      {todo.length > 0 && <section id="a-traiter" className="scroll-mt-6 space-y-3"><h2>À traiter</h2><ul className="list">{todo.map((t, i) => (
         <li key={i}><Link href={t.href} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5"><span className="font-medium">{t.name}</span><span className={`text-right text-sm ${t.bad ? "font-semibold text-bad" : "text-accent-ink"}`}>{t.text}</span></Link></li>))}</ul></section>}
       {rows.length > 0 && <h2 className="mb-3">Élèves</h2>}
       {!rows.length ? <Empty>Commence par inviter un élève.<br /><Link href="/coach/eleves" className="btn mt-4">Inviter un élève</Link></Empty> : (

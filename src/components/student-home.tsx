@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { CheckinCard } from "./checkin";
-import { Disc } from "./relief";
+import { Wheel } from "./wheel";
 import { AthleteCard, Tiles } from "./athlete";
 import { Empty, StatusTag } from "./ui";
-import { getRecords, getStatLogs } from "@/lib/athlete";
+import { countUnread, getRecords, getStatLogs } from "@/lib/athlete";
 import { maxes, num } from "@/lib/lifts";
 import { stats } from "@/lib/stats";
 import { prescription } from "@/lib/sets";
@@ -12,34 +11,47 @@ import { type Event, countdown, eventDates } from "@/lib/events";
 import { TREE, schedule } from "@/lib/program";
 import { getSettings } from "@/lib/session";
 import { db } from "@/lib/supabase";
-import type { Checkin, Profile, Program } from "@/lib/types";
+import type { Profile, Program } from "@/lib/types";
 
 /** Accueil de l'élève. Le coach affiche le même écran en aperçu. */
 export async function StudentHome({ profile }: { profile: Profile }) {
   const s = await getSettings(), supabase = await db(), now = today(s.timezone);
-  const [{ data, error }, events, checkin, records, logs, details] = await Promise.all([
+  const [{ data, error }, events, records, logs, details, unread] = await Promise.all([
     supabase.from("programs").select(TREE).eq("student_id", profile.id).eq("archived", false),
     supabase.from("events").select("*").eq("student_id", profile.id).eq("kind", "competition")
       .or(`starts_on.gte.${now},ends_on.gte.${now}`).order("starts_on").limit(1),
-    supabase.from("checkins").select("*").eq("student_id", profile.id).eq("day", now).maybeSingle(),
     getRecords(profile.id), getStatLogs(profile.id),
     supabase.from("student_details").select("nickname, weight_class").eq("student_id", profile.id).maybeSingle(),
+    s.show_messages ? countUnread(profile.id) : 0,
   ]);
-  const bad = error ?? events.error ?? checkin.error ?? details.error;
+  const bad = error ?? events.error ?? details.error;
   if (bad) throw new Error(bad.message);
   const best = maxes(records), numbers = stats(logs, now), monday = mondayOf(now);
   const goal = (events.data as Event[])[0];
   const all = (data as unknown as Program[]).flatMap((p) => schedule(p, now)).sort((a, b) => a.date.localeCompare(b.date));
   const current = all.filter((p) => p.date === now);
+  const focus = current.find((p) => p.status !== "faite") ?? current[0];
   const next = all.find((p) => p.date > now && p.status !== "faite");
   const missed = all.filter((p) => p.status === "manquee").slice(-3).reverse();
   return (
     <>
-      <div className="flex items-center justify-between gap-3"><div>
+      <div>
         <p className="text-sm text-mute first-letter:uppercase">{formatDate(now, true)}</p>
         <h1>{s.welcome_message}</h1>
         <p className="mt-1 font-medium text-accent-ink">{details.data?.nickname || profile.full_name}</p>
-      </div><Disc size={84} /></div>
+      </div>
+      <Wheel
+        center={focus ? { href: `/eleve/seance/${focus.workout.id}`, top: focus.workout.title, main: focus.status === "faite" ? "✓ Faite" : focus.workout.workout_logs.length ? "Reprendre" : "Go !" }
+          : { href: "/eleve/programme", top: all.length ? "Aujourd'hui" : "Bientôt", main: all.length ? "Repos" : "Prêt ?" }}
+        items={[
+          { href: "/eleve/programme", label: "Programme" }, { href: "/eleve/calendrier", label: "Calendrier" },
+          (s.show_progress || s.show_body_weight) && { href: "/eleve/progres", label: "Progrès" },
+          s.show_tools && { href: "/eleve/outils", label: "Outils" },
+          s.show_guides && { href: "/eleve/guides", label: "Guides" },
+          s.show_messages && { href: "/eleve/messages", label: "Coach", count: unread },
+          s.show_checkin && { href: "/eleve/forme", label: "Forme" },
+          { href: "/eleve/profil", label: "Profil" },
+        ]} />
       {all.length > 0 && (
         <ol className="grid grid-cols-7 gap-1.5" aria-label="Ma semaine">
           {DAYS.map((d, i) => {
@@ -57,7 +69,6 @@ export async function StudentHome({ profile }: { profile: Profile }) {
           <span className="shrink-0 text-2xl font-extrabold text-accent-ink">{countdown(goal, now)}</span>
         </Link>
       )}
-      {s.show_checkin && profile.health_consent && current.some((c) => c.status === "jour") && <CheckinCard key={JSON.stringify(checkin.data)} today={checkin.data as Checkin | null} />}
       {current.map(({ workout, status, program }) => (
         <section key={workout.id} className="card space-y-4">
           <div className="flex items-start justify-between gap-3">
@@ -96,10 +107,6 @@ export async function StudentHome({ profile }: { profile: Profile }) {
       )}
       {records.length > 0 && <Link href="/eleve/progres" aria-label="Mes records" className="block"><AthleteCard name={profile.full_name} nickname={details.data?.nickname} weightClass={details.data?.weight_class} best={best} /></Link>}
       {numbers.sessions > 0 && <Tiles items={[[String(numbers.sessions), numbers.sessions > 1 ? "séances faites" : "séance faite"], [String(numbers.streak), numbers.streak > 1 ? "semaines d'affilée" : "semaine d'affilée"], [`${num(Math.round(numbers.tonnes * 10) / 10)} t`, "soulevées"]]} />}
-      {(s.show_tools || s.show_guides) && <div className="grid grid-cols-2 gap-3">
-        {s.show_tools && <Link href="/eleve/outils" className="card block p-4"><span className="block font-semibold">Outils</span><span className="block text-sm text-mute">Disques, échauffement, pourcentages</span></Link>}
-        {s.show_guides && <Link href="/eleve/guides" className="card block p-4"><span className="block font-semibold">Guides</span><span className="block text-sm text-mute">Compétition, technique, conseils</span></Link>}
-      </div>}
       {s.contact_url && <a className="btn-2 w-full" href={s.contact_url} target="_blank" rel="noreferrer">Contacter mon coach</a>}
     </>
   );
