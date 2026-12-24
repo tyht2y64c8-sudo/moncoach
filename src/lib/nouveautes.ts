@@ -6,6 +6,11 @@
 type Note = { id: string; title: string; eleve: string[]; coach: string[] };
 export const NOTES: Note[] = [
   {
+    id: "2026-12-24.2", title: "Barre du bas transparente",
+    eleve: ["La barre du bas laisse voir ton fond."],
+    coach: ["La barre du bas laisse voir le fond, chez toi et chez tes élèves."],
+  },
+  {
     id: "2026-12-24.1", title: "Ton application évolue",
     eleve: [
       "Fais défiler les jours sur l'accueil : touche un jour pour voir sa séance.",

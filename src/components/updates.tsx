@@ -50,6 +50,8 @@ export function Updates({ user, role, settings, program = 0 }: { user: string; r
     if (popup === "notes") write(seenNotes, LATEST);
     setPopup(null);
   };
+  // Tout ce qui est sorti depuis la dernière visite, le plus récent d'abord.
+  const unseen = popup === "notes" ? NOTES.filter((n) => n.id > (read(seenNotes) ?? "")).flatMap((n) => n[role]).slice(0, 7) : [];
   const [title, text] = popup === "app" ? ["Mise à jour disponible", "Une nouvelle version de l'application est prête."]
     : popup === "programme" ? ["Ton programme a changé", "Ton coach vient de le mettre à jour."] : [NOTES[0].title, ""];
   return (
@@ -57,7 +59,7 @@ export function Updates({ user, role, settings, program = 0 }: { user: string; r
       <p className="text-sm font-semibold text-accent-ink">{popup === "notes" ? "✨ Nouveautés" : "🔄 Mise à jour"}</p>
       <h2 id="maj-titre" className="mt-1 text-2xl font-extrabold">{title}</h2>
       {text && <p className="mt-2 text-mute">{text}</p>}
-      {popup === "notes" && <ul className="mt-4 space-y-3">{NOTES[0][role].map((x) => <li key={x} className="flex gap-3"><span aria-hidden className="font-bold text-accent-ink">✓</span><span>{x}</span></li>)}</ul>}
+      {popup === "notes" && <ul className="mt-4 space-y-3">{unseen.map((x) => <li key={x} className="flex gap-3"><span aria-hidden className="font-bold text-accent-ink">✓</span><span>{x}</span></li>)}</ul>}
       <div className="mt-6 space-y-2">
         {popup === "app" && <button type="button" className="btn w-full" onClick={() => location.reload()}>Mettre à jour</button>}
         {popup === "programme" && <button type="button" className="btn w-full" onClick={() => { dismiss(); router.push("/eleve/programme"); router.refresh(); }}>Voir mon programme</button>}
