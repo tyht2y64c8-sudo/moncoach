@@ -6,9 +6,14 @@
 type Note = { id: string; title: string; eleve: string[]; coach: string[] };
 export const NOTES: Note[] = [
   {
+    id: "2026-12-25.4", title: "Des niveaux basés sur la compétition",
+    eleve: ["Les paliers viennent maintenant de vrais résultats de compétition, dans ta catégorie. Ton niveau peut avoir changé."],
+    coach: ["Les paliers viennent maintenant d'OpenStreetlifting, catégorie par catégorie. Des niveaux peuvent avoir changé."],
+  },
+  {
     id: "2026-12-25.3", title: "Ta catégorie se remplit seule",
     eleve: ["Note ton poids dans Progrès : ta catégorie et tes paliers s'adaptent."],
-    coach: ["La catégorie de tes élèves suit leur dernier poids noté. Pour une femme, choisis Auto · femme dans sa fiche."],
+    coach: ["La catégorie de tes élèves suit leur dernier poids noté. Tu peux la fixer dans leur fiche."],
   },
   {
     id: "2026-12-25.2", title: "Ton programme au bon jour",

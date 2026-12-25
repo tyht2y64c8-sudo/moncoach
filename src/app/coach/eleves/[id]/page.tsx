@@ -13,7 +13,7 @@ import { ProgressCharts } from "@/components/progress";
 import { Empty } from "@/components/ui";
 import { Volume } from "@/components/volume";
 import { getAttempts, getGoals, getRecords, getWeightClass } from "@/lib/athlete";
-import { AUTO_WOMEN, LIFTS, LIFT_KEYS, WEIGHT_CLASSES, maxes, num, total } from "@/lib/lifts";
+import { LIFTS, LIFT_KEYS, WEIGHT_CLASSES, maxes, num, total } from "@/lib/lifts";
 import { stats } from "@/lib/stats";
 import { isUuid } from "@/lib/actions-util";
 import { formatDate, today } from "@/lib/dates";
@@ -139,7 +139,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <ActionForm action={saveStudent.bind(null, id)}>
               <Field label="Nom" name="name" defaultValue={p.full_name} required />
               <div className="grid grid-cols-2 gap-3"><Field label="Surnom (facultatif)" name="nickname" defaultValue={details.data?.nickname} maxLength={60} />
-                <label className="block"><span className="label">Catégorie</span><select name="weight_class" className="field" defaultValue={details.data?.weight_class ?? ""}><option value="">Auto · homme</option><option value={AUTO_WOMEN}>Auto · femme</option>{Object.entries(WEIGHT_CLASSES).map(([g, l]) => <optgroup key={g} label={g}>{l.map((c) => <option key={c}>{c}</option>)}</optgroup>)}</select><span className="mt-1 block text-sm text-mute">{category ? `Actuelle : ${category}` : "Auto : suit son dernier poids noté"}</span></label></div>
+                <label className="block"><span className="label">Catégorie</span><select name="weight_class" className="field" defaultValue={details.data?.weight_class ?? ""}><option value="">Automatique (selon son poids)</option>{WEIGHT_CLASSES.map((c) => <option key={c}>{c}</option>)}</select><span className="mt-1 block text-sm text-mute">{category ? `Actuelle : ${category}` : "Auto : suit son dernier poids noté"}</span></label></div>
               <Area label="Objectif" name="objective" rows={2} defaultValue={details.data?.objective} />
               <Field label="Niveau" name="level" defaultValue={details.data?.level} placeholder="Débutant, intermédiaire, avancé…" />
               {p.health_consent ? <Area label="Blessures et douleurs" name="injuries" rows={2} defaultValue={details.data?.injuries} hint="Visible par l'élève." />

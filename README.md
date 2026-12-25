@@ -59,5 +59,6 @@ Next.js, TypeScript, Tailwind CSS, Supabase. Copier `.env.example` vers `.env.lo
 
 - `npm test` : isolation des données et parcours navigateur, sur une base Docker jetable (Playwright requis).
 - Chaque modification publiée s'annonce dans l'application : ajouter une entrée en tête de `src/lib/nouveautes.ts`.
+- Paliers des niveaux : `scripts/paliers.py` les recalcule depuis les données ouvertes d'OpenStreetlifting (CC0).
 - `npm run demo` : 1 coach, 2 élèves, 1 programme. Refuse de s'exécuter si la base contient déjà des comptes. Ne pas l'utiliser en production.
 - L'autorisation repose sur les règles RLS de `supabase/migrations`. Le client `admin()` les ignore : il est réservé aux comptes, aux liens d'accès et à l'icône.

@@ -1,5 +1,6 @@
 import { type Maxes, WEIGHT_CLASSES, num } from "@/lib/lifts";
-import { LEVELS, TRACKS, level, steps, trackName, trackValue } from "@/lib/levels";
+import { COMPETITIONS } from "@/lib/paliers";
+import { AHEAD, LEVELS, TRACKS, level, steps, trackName, trackValue } from "@/lib/levels";
 
 export const levelStyle = (i: number) => ({ "--from": LEVELS[i].from, "--to": LEVELS[i].to }) as React.CSSProperties;
 
@@ -11,7 +12,7 @@ export function Medal({ index, size = 56 }: { index: number; size?: number }) {
 
 /** Niveaux d'un athlète : général (total) puis par mouvement, avec ce qu'il reste à prendre. */
 export function Levels({ best, weightClass = "", coach }: { best: Maxes; weightClass?: string; coach?: boolean }) {
-  const known = Object.values(WEIGHT_CLASSES).flat().includes(weightClass);
+  const known = WEIGHT_CLASSES.includes(weightClass);
   return (
     <section className="space-y-3" aria-label="Niveaux">
       <h2>{coach ? "Ses niveaux" : "Mes niveaux"}</h2>
@@ -32,12 +33,13 @@ export function Levels({ best, weightClass = "", coach }: { best: Maxes; weightC
         })}
       </ul>
       <details className="card"><summary className="font-semibold">Voir tous les paliers</summary>
-        <div className="-mx-5 mt-4 overflow-x-auto px-5"><table className="w-full text-sm tabular-nums">
-          <thead><tr className="border-b border-line text-right text-mute"><th className="py-2 text-left font-medium">Niveau</th>{["Total", "MU", "Tract.", "Dips", "Squat"].map((h) => <th key={h} className="py-2 pl-2 font-medium">{h}</th>)}</tr></thead>
-          <tbody>{LEVELS.map((l, i) => <tr key={l.name} className="border-b border-line text-right last:border-0"><th scope="row" className="whitespace-nowrap py-2 text-left font-medium">{l.mark} {l.name}</th>
-            {TRACKS.map((t) => <td key={t} className={`py-2 pl-2 ${level(t, trackValue(t, best), weightClass).index >= i ? "font-bold text-good" : ""}`}>{i ? num(steps(t, weightClass)[i]) : "1er"}</td>)}</tr>)}</tbody>
+        <div className="-mx-5 mt-4 overflow-x-auto px-5"><table className="w-full text-[13px] tabular-nums">
+          <thead><tr className="border-b border-line text-right text-mute"><th className="py-2 text-left font-medium">Niveau</th>{["Total", "MU", "Trac.", "Dips", "Squat"].map((h) => <th key={h} className="py-2 pl-1.5 font-medium">{h}</th>)}</tr></thead>
+          <tbody>{LEVELS.map((l, i) => <tr key={l.name} className="border-b border-line text-right last:border-0"><th scope="row" className="whitespace-nowrap py-2 text-left font-medium">{l.mark} {l.name}{i > 0 && <span className="block text-xs font-normal text-mute">devant {num(AHEAD[i])} %</span>}</th>
+            {TRACKS.map((t) => <td key={t} className={`py-2 pl-1.5 ${level(t, trackValue(t, best), weightClass).index >= i ? "font-bold text-good" : ""}`}>{i ? num(steps(t, weightClass)[i]) : "1er"}</td>)}</tr>)}</tbody>
         </table></div>
-        <p className="mt-3 text-sm text-mute">{known ? `Paliers en kg pour la catégorie ${weightClass}.` : `Catégorie non renseignée : paliers en kg pour un homme en -80 kg. ${coach ? "Elle se remplira dès qu'il notera son poids, ou fixe-la dans Fiche et notes." : "Note ton poids plus bas : ta catégorie se remplit toute seule."}`} Muscle-up, traction et dips : charge ajoutée.</p>
+        <p className="mt-3 text-sm text-mute">{known ? `Paliers en kg pour la catégorie ${weightClass}.` : `Catégorie non renseignée : paliers en kg de la catégorie -80 kg. ${coach ? "Elle se remplira dès qu'il notera son poids, ou fixe-la dans Fiche et notes." : "Note ton poids plus bas : ta catégorie se remplit toute seule."}`} Muscle-up, traction et dips : charge ajoutée.</p>
+        <p className="mt-2 text-sm text-mute">« Devant 50 % » : mieux qu'environ la moitié des compétiteurs de la catégorie. Calculé sur {COMPETITIONS} compétitions, données <a className="link" href="https://openstreetlifting.org/fr" target="_blank" rel="noreferrer">OpenStreetlifting</a>.</p>
       </details>
     </section>
   );

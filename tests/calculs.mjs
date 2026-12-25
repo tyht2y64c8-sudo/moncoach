@@ -33,17 +33,19 @@ assert.deepEqual(at("2026-12-18", true, true, false), [false, 2, 3]); // derniè
 assert.deepEqual(at("2026-12-18", true, false, true), [true, 2, 3]); // dernière faite, une manquée
 assert.deepEqual(at("2026-12-19", true, true, false), [true, 2, 3]); // dates passées
 assert.equal(progress([], "2026-12-19").finished, false);
-const { AUTO_WOMEN, WEIGHT_CLASSES, weightClass } = await import("../src/lib/lifts.ts");
-assert.deepEqual(WEIGHT_CLASSES.Hommes, ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-101 kg", "+101 kg"]);
+const { WEIGHT_CLASSES, weightClass } = await import("../src/lib/lifts.ts");
+assert.deepEqual(WEIGHT_CLASSES, ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-101 kg", "+101 kg"]);
 assert.deepEqual([[60], [66], [66.1], [80], [101], [101.5], [undefined]].map(([k]) => weightClass("", k)), ["-66 kg", "-66 kg", "-73 kg", "-80 kg", "-101 kg", "+101 kg", ""]);
-assert.deepEqual([weightClass(AUTO_WOMEN, 57), weightClass(AUTO_WOMEN, 71), weightClass("-94 kg", 60)], ["-57 kg", "F +70 kg", "-94 kg"]);
+assert.equal(weightClass("-94 kg", 60), "-94 kg");
 const { LEVELS, TRACKS, gains, level, steps } = await import("../src/lib/levels.ts");
-for (const c of ["", ...WEIGHT_CLASSES.Hommes, ...WEIGHT_CLASSES.Femmes]) for (const t of TRACKS) { const s = steps(t, c); assert.equal(s.length, LEVELS.length); s.forEach((v, i) => assert.ok(!i || v > s[i - 1], `${t} ${c} ${s}`)); }
-assert.deepEqual(steps("total", "-80 kg"), [0, 135, 187.5, 240, 287.5, 335, 385, 445, 510, 585]);
-assert.deepEqual(level("squat", 110, "-80 kg"), { index: 2, next: 120, left: 10, pct: 50 });
-assert.deepEqual([level("squat", 260).index, level("squat", 260).pct, level("dips", undefined).index, level("muscle_up", 0).index], [9, 100, -1, 0]);
+for (const c of ["", ...WEIGHT_CLASSES]) for (const t of TRACKS) { const s = steps(t, c); assert.equal(s.length, LEVELS.length); s.forEach((v, i) => assert.ok(!i || v > s[i - 1], `${t} ${c} ${s}`)); }
+const { AHEAD } = await import("../src/lib/levels.ts"); assert.equal(AHEAD.length, LEVELS.length);
+const { PALIERS } = await import("../src/lib/paliers.ts"); for (const c of [...WEIGHT_CLASSES]) assert.ok(PALIERS[c], c);
+const sq = steps("squat", "-80 kg"); assert.deepEqual(steps("squat"), sq);
+assert.deepEqual(level("squat", sq[2] + 2.5, "-80 kg"), { index: 2, next: sq[3], left: sq[3] - sq[2] - 2.5, pct: Math.floor(250 / (sq[3] - sq[2])) });
+assert.deepEqual([level("squat", 400).index, level("squat", 400).pct, level("dips", undefined).index, level("muscle_up", 0).index], [9, 100, -1, 0]);
 assert.deepEqual(gains({}, {}), []); assert.deepEqual(gains({ dips: 50 }, { dips: 45 }), []);
-assert.deepEqual(gains({ squat: 100, dips: 45 }, { squat: 120, dips: 47.5 }).map((g) => [g.track, g.from, g.to]), [["squat", 2, 3], ["dips", 2, 2]]);
+assert.deepEqual(gains({ squat: sq[2], dips: 80 }, { squat: sq[3], dips: 82.5 }).filter((g) => g.track !== "total").map((g) => [g.track, g.from, g.to]), [["squat", 2, 3], ["dips", 2, 2]]);
 const { mustAsk, schedule } = await import("../src/lib/program.ts");
 const moved = schedule({ ...prog(false, false, false)[0], shift_days: 2, placed_from: "2026-12-18" }, "2026-12-18");
 const ask = (day, extra = {}, ...done) => mustAsk({ ...prog(...(done.length ? done : [false]))[0], ...extra }, day);

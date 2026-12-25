@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { type Maxes, LIFTS, LIFT_KEYS, num, total } from "@/lib/lifts";
-import { type Gain, LEVELS, gains, level, trackName } from "@/lib/levels";
+import { AHEAD, type Gain, LEVELS, gains, level, trackName } from "@/lib/levels";
 import { Medal, levelStyle } from "./levels";
 
 /** Fête une montée de niveau ou un record battu. Mémorisé par compte, sur cet appareil. */
@@ -45,6 +45,7 @@ export function LevelUp({ user, name, app, best, weightClass }: { user: string; 
         <h2 id="niveau-titre" className="text-4xl font-extrabold">{up ? l.name : `${num(top.kg)} kg`}</h2>
         <p className="mt-2 text-mute">{up ? l.say : `${trackName(top.track)} : +${num(top.gain)} kg. Bien joué !`}</p>
         {up && <p className="mt-3 text-lg font-bold tabular-nums">{trackName(top.track)} · {num(top.kg)} kg</p>}
+        {up && top.to > 0 && <p className="mt-1 text-sm text-mute">Devant environ {num(AHEAD[top.to])} % des compétiteurs {`en ${weightClass || "-80 kg"}`}</p>}
         {others.length > 0 && <ul className="mt-4 flex flex-wrap justify-center gap-2">{others.map((g) => <li key={g.track} className="rounded-full bg-field px-3 py-1.5 text-sm font-medium">{LEVELS[g.to].mark} {trackName(g.track)} : {LEVELS[g.to].name}</li>)}</ul>}
         <p className="mt-4 text-sm text-mute">{next.next === undefined ? "Niveau maximum atteint 🔥" : `Plus que ${num(next.left)} kg avant ${LEVELS[top.to + 1].name}`}</p>
         <div className="mt-6 space-y-3"><button type="button" className="btn w-full" onClick={() => box.current?.close()}>Continuer</button><button type="button" className="btn-2 w-full" onClick={share}>Partager l&apos;image</button></div>

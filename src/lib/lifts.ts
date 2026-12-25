@@ -7,16 +7,13 @@ export type Attempt = { lift: Lift; n: number; kg: number | null; good: boolean 
 export type Maxes = Partial<Record<Lift, number>>;
 
 /** Catégories de poids FNSL. */
-export const WEIGHT_CLASSES = { Hommes: ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-101 kg", "+101 kg"], Femmes: ["-52 kg", "-57 kg", "-63 kg", "-70 kg", "F +70 kg"] };
+export const WEIGHT_CLASSES = ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-101 kg", "+101 kg"];
 
-/** Réglage « automatique, catégories femmes ». Vide = automatique, catégories hommes. */
-export const AUTO_WOMEN = "auto F";
 /** Catégorie d'un athlète : celle fixée par le coach, sinon celle de son dernier poids noté. */
 export function weightClass(setting = "", kg?: number): string {
-  if (setting && setting !== AUTO_WOMEN) return setting;
+  if (setting) return setting;
   if (kg === undefined) return "";
-  const list = setting === AUTO_WOMEN ? WEIGHT_CLASSES.Femmes : WEIGHT_CLASSES.Hommes;
-  return list.find((c) => c.startsWith("-") && kg <= Number(c.slice(1, -3))) ?? list.at(-1)!;
+  return WEIGHT_CLASSES.find((c) => c.startsWith("-") && kg <= Number(c.slice(1, -3))) ?? WEIGHT_CLASSES.at(-1)!;
 }
 
 export const round25 = (kg: number) => Math.round(kg / 2.5) * 2.5;

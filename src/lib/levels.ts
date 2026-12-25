@@ -1,4 +1,5 @@
-import { LIFTS, LIFT_KEYS, type Lift, type Maxes, round25, total } from "./lifts";
+import { LIFTS, LIFT_KEYS, type Lift, type Maxes, total } from "./lifts";
+import { PALIERS } from "./paliers";
 
 /** Les 10 niveaux, du premier record au sommet. Couleurs : du clair au foncé du disque. */
 export const LEVELS = [
@@ -14,28 +15,15 @@ export const LEVELS = [
   { name: "Saiyan", mark: "⚡", from: "#fff3a0", to: "#ff8a00", say: "Ta puissance dépasse les 9000 !" },
 ] as const;
 
-/** Charge à atteindre pour chaque niveau, pour un homme en -80 kg. À ajuster ici. */
-const STEPS: Record<Lift, number[]> = {
-  muscle_up: [0, 5, 10, 15, 20, 27.5, 35, 42.5, 50, 60],
-  traction: [0, 20, 32.5, 45, 55, 65, 75, 87.5, 100, 115],
-  dips: [0, 30, 45, 60, 72.5, 85, 100, 115, 130, 150],
-  squat: [0, 80, 100, 120, 140, 157.5, 175, 200, 230, 260],
-};
-/** Adaptation des paliers à la catégorie de poids. */
-const FACTORS: Record<string, number> = {
-  "-66 kg": 0.88, "-73 kg": 0.94, "-80 kg": 1, "-87 kg": 1.05, "-94 kg": 1.1, "-101 kg": 1.14, "+101 kg": 1.18,
-  "-52 kg": 0.5, "-57 kg": 0.54, "-63 kg": 0.58, "-70 kg": 0.62, "F +70 kg": 0.66,
-};
+/** Part des compétiteurs dépassée à chaque niveau, en %. À garder identique à TOP dans scripts/paliers.py. */
+export const AHEAD = [0, 5, 20, 35, 50, 70, 85, 93, 97.5, 99.5];
 export type Track = Lift | "total";
 export const TRACKS: Track[] = ["total", ...LIFT_KEYS];
 export const trackName = (t: Track) => (t === "total" ? "Total" : LIFTS[t]);
 export const trackValue = (t: Track, m: Maxes) => (t === "total" ? (LIFT_KEYS.some((l) => m[l] !== undefined) ? total(m) : undefined) : m[t]);
 
-/** Paliers d'un mouvement ; ceux du total sont la somme des quatre. */
-export function steps(track: Track, weightClass = ""): number[] {
-  if (track === "total") return LEVELS.map((_, i) => LIFT_KEYS.reduce((s, l) => s + steps(l, weightClass)[i], 0));
-  return STEPS[track].map((kg) => round25(kg * (FACTORS[weightClass] ?? 1)));
-}
+/** Paliers d'un mouvement ou du total, d'après les vrais résultats de compétition. Sans catégorie : -80 kg. */
+export const steps = (track: Track, weightClass = ""): number[] => (PALIERS[weightClass] ?? PALIERS["-80 kg"])[track];
 /** Niveau atteint (-1 : aucun record), palier suivant, kilos restants et avancée vers lui. */
 export function level(track: Track, kg: number | undefined, weightClass = "") {
   const list = steps(track, weightClass);
