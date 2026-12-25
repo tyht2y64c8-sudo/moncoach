@@ -23,9 +23,9 @@ export const getWeightClass = cache(async (student: string) => {
 });
 /** Photo de fond : adresse et voile, sans l'image elle-même. */
 export const getBackground = cache(async (student: string) => {
-  const { data, error } = await (await db()).from("backgrounds").select("veil, updated_at").eq("student_id", student).maybeSingle();
+  const { data, error } = await (await db()).from("backgrounds").select("veil, updated_at, colors").eq("student_id", student).maybeSingle();
   if (error) throw new Error(error.message);
-  return data && { src: `/fond?v=${Date.parse(data.updated_at)}-${student.slice(0, 8)}`, veil: data.veil as number };
+  return data && { src: `/fond?v=${Date.parse(data.updated_at)}-${student.slice(0, 8)}`, veil: data.veil as number, colors: data.colors as string | null };
 });
 export async function getGoals(student: string) {
   const { data, error } = await (await db()).from("goals").select("lift, kg").eq("student_id", student);

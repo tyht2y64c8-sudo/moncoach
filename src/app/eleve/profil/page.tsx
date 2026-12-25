@@ -27,7 +27,7 @@ export default async function Page() {
         {rows.map(([k, v]) => <div key={k} className="py-2 first:pt-0 last:pb-0"><dt className="text-sm text-mute">{k}</dt><dd className="whitespace-pre-line break-words">{v}</dd></div>)}
       </dl>
       <section className="card space-y-4"><h2>Couleur du texte</h2><InkPicker ink={await getInk()} /></section>
-      <section className="card space-y-4"><h2>Ma photo de fond</h2><BackgroundPicker src={photo?.src ?? null} veil={photo?.veil ?? 65} /></section>
+      <section className="card space-y-4"><h2>Ma photo de fond</h2><BackgroundPicker src={photo?.src ?? null} veil={photo?.veil ?? 65} colors={photo?.colors} /></section>
       <section className="card space-y-3"><h2>Effets 4D</h2><DepthSettings /></section>
       <section className="card space-y-2">
         <h2>Installer l'application</h2>

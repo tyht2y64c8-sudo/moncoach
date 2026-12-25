@@ -1,5 +1,6 @@
 "use server";
 // Actions communes au coach et à l'élève. Les règles RLS limitent l'élève à ses propres données.
+import { COLORS } from "@/lib/palette";
 import { revalidatePath } from "next/cache";
 import { fail, isUuid, text } from "@/lib/actions-util";
 import { isDate, today } from "@/lib/dates";
@@ -82,8 +83,9 @@ export async function saveBackground(_: ActionResult, d: FormData): Promise<Acti
   const image = String(d.get("image") ?? ""), veil = Math.min(90, Math.max(50, Math.round(Number(d.get("veil"))) || 65));
   // Signature d'un fichier JPEG.
   if (image && (!/^\/9j\/[A-Za-z0-9+/=]+$/.test(image) || image.length >= 900_000)) return { error: "Cette photo n'est pas utilisable. Essaie-en une autre." };
+  const wish = String(d.get("colors") ?? ""), colors = COLORS.test(wish) ? wish : null;
   const table = (await db()).from("backgrounds"), updated_at = new Date().toISOString();
-  const { data, error } = image ? await table.upsert({ student_id: profile.id, image, veil, updated_at }).select("veil") : await table.update({ veil }).eq("student_id", profile.id).select("veil");
+  const { data, error } = image ? await table.upsert({ student_id: profile.id, image, veil, colors, updated_at }).select("veil") : await table.update({ veil, colors }).eq("student_id", profile.id).select("veil");
   if (error) return fail(error, "La photo n'est pas enregistrée. Réessaie.");
   if (!data.length) return { error: "Choisis d'abord une photo." };
   refresh();

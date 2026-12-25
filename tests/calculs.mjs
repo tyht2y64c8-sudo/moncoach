@@ -51,4 +51,9 @@ const moved = schedule({ ...prog(false, false, false)[0], shift_days: 2, placed_
 const ask = (day, extra = {}, ...done) => mustAsk({ ...prog(...(done.length ? done : [false]))[0], ...extra }, day);
 assert.deepEqual([ask("2026-12-08"), ask("2026-12-07"), ask("2026-12-20"), ask("2026-12-20", { placed_at: "x" }), ask("2026-12-20", {}, true)], [true, false, true, false, false]);
 assert.deepEqual(moved.map((x) => [x.date, x.status]), [["2026-12-16", "avant"], ["2026-12-18", "jour"], ["2026-12-20", "avenir"]]);
+const { COLORS, palette } = await import("../src/lib/palette.ts");
+const px = (...list) => list.flatMap(([n, ...c]) => Array.from({ length: n }, () => [...c, 255]).flat()), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+assert.equal(palette(px([50, 0, 0, 0], [50, 128, 128, 128], [50, 255, 255, 255])), "");
+const [p1, p2] = palette(px([100, 5, 5, 5], [60, 200, 20, 20], [20, 30, 90, 220])).split(",").map(rgb); assert.ok(p1[0] > 200 && p1[2] < 90 && p2[2] > 200 && p2[0] < 90, String([p1, p2]));
+for (const c of [[1, 254, 3], [12, 40, 60], [255, 220, 200]]) assert.match(palette(px([9, ...c])), COLORS);
 console.log("Calculs vérifiés");

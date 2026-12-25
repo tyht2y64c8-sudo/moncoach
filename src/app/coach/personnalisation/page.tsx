@@ -38,7 +38,7 @@ export default async function Page() {
                 <Field label="Écris SUPPRIMER pour confirmer" name="confirm" autoComplete="off" required hint="Compte, programmes et historique seront effacés sans retour possible." /></ActionForm></div></div>
           </details>))}</div>}
       </section>
-      <section className="card space-y-4"><h2>Ma photo de fond</h2><BackgroundPicker coach src={photo?.src ?? null} veil={photo?.veil ?? 65} /></section>
+      <section className="card space-y-4"><h2>Ma photo de fond</h2><BackgroundPicker coach colors={photo?.colors} src={photo?.src ?? null} veil={photo?.veil ?? 65} /></section>
       <section className="card space-y-3"><h2>Effets 4D</h2><DepthSettings /></section>
       <div><h2>Réglages de l&apos;application</h2><p className="text-mute">Ils s&apos;appliquent tout de suite pour tous tes élèves.</p></div>
       <ActionForm action={saveSettings} submit="Publier les modifications" className="space-y-6">

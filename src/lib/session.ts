@@ -30,6 +30,14 @@ export const getInk = cache(async (): Promise<string | null> => {
   return data?.ink ?? null;
 });
 
+/** Couleurs de la photo de fond de la personne connectée : principale et seconde. Null : couleurs de l'application. */
+export const getPhotoColors = cache(async (): Promise<string[] | null> => {
+  const me = await getProfile().catch(() => null);
+  if (!me?.active) return null;
+  const { data } = await (await db()).from("backgrounds").select("colors").eq("student_id", me.id).maybeSingle();
+  return data?.colors?.split(",") ?? null;
+});
+
 export async function requireCoach() {
   const profile = await getProfile();
   if (!profile) redirect("/connexion");
