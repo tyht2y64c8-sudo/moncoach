@@ -92,6 +92,17 @@ await check("un élève ne peut ni devenir coach, ni modifier son programme ou l
   await none(karim.c.rpc("copy_program", { p_source: leaIds.programs[0], p_title: "x", p_student: karim.id, p_start: "2026-01-05" }), "copy_program");
   assert.equal((await good(root.from("workouts").select("id").eq("title", "x"))).length, 0);
 });
+await check("un élève cale son programme, et seulement le sien", async () => {
+  const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), place = (s, on, w = leaIds.workouts[0]) => s.c.rpc("place_program", { p_program: leaIds.programs[0], p_workout: w, p_on: on });
+  const read = async () => (await good(root.from("programs").select("shift_days, placed_from, placed_at, start_date").eq("id", leaIds.programs[0])))[0], refused = async (q, m) => assert.ok((await q).error, m);
+  await refused(place(karim, day(0)), "par Karim"); await refused(place({ c: anon }, day(0)), "sans compte"); await refused(place(lea, day(200)), "trop loin"); await refused(place(lea, day(0), crypto.randomUUID()), "séance inconnue");
+  const before = await read(); assert.equal(before.placed_at, null);
+  await none(lea.c.from("programs").update({ shift_days: 9 }).eq("id", leaIds.programs[0]).select(), "modification directe");
+  const { error } = await place(lea, day(1)); assert.ifError(error); assert.equal((await read()).placed_from, day(1)); assert.ok((await read()).placed_at);
+  const other = new Date(Date.parse(before.start_date) + 7 * 864e5).toISOString().slice(0, 10);
+  await good(coach.c.from("programs").update({ start_date: other }).eq("id", leaIds.programs[0])); const after = await read(); assert.deepEqual([after.shift_days, after.placed_from], [0, null]);
+  await good(coach.c.from("programs").update({ start_date: before.start_date }).eq("id", leaIds.programs[0]));
+});
 await check("même le coach ne peut pas changer un rôle", async () => none(coach.c.from("profiles").update({ role: "coach" }).eq("id", lea.id).select(), "role"));
 await check("une personne inscrite sans invitation ne voit rien", async () => {
   const c = createClient(url, pub, opts); await good(c.auth.signUp({ email: "intrus@demo.test", password: "intrus-12345" }));

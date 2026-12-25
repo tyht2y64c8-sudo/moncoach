@@ -39,6 +39,16 @@ export async function saveInk(ink: string | null): Promise<ActionResult> {
   return { ok: "✓ Couleur appliquée" };
 }
 
+/** Cale le programme : la séance choisie tombe le jour voulu, les suivantes suivent. */
+export async function placeProgram(program: string, workout: string, on: string): Promise<ActionResult> {
+  await requireStudent();
+  if (!isDate(String(on))) return { error: "Choisis un jour." };
+  const { error } = await (await db()).rpc("place_program", { p_program: program, p_workout: workout, p_on: on });
+  if (error) return fail(error, "Ton programme n'est pas calé. Réessaie.");
+  revalidatePath("/", "layout");
+  return { ok: "✓ Programme calé" };
+}
+
 export async function saveCheckin(_: ActionResult, d: FormData): Promise<ActionResult> {
   const profile = await requireStudent();
   if (!profile.health_consent) return { error: "Active d'abord ton accord santé dans ton profil." };

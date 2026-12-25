@@ -3,7 +3,7 @@ import type { Status } from "@/lib/program";
 const STATUS: Record<Status, [string, string, string]> = {
   faite: ["✓", "Faite", "text-good"],
   manquee: ["✕", "Manquée", "text-bad"],
-  avant: ["–", "Avant l'app", "text-mute"],
+  avant: ["–", "Passée", "text-mute"],
   jour: ["●", "Aujourd'hui", "text-accent-ink"],
   avenir: ["○", "À venir", "text-mute"],
 };

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { DAYS, addDays, formatDate } from "@/lib/dates";
+import { addDays, formatDate, weekday } from "@/lib/dates";
 import { type Planned, progress } from "@/lib/program";
 import type { Program } from "@/lib/types";
 import { StatusTag } from "./ui";
@@ -15,7 +15,7 @@ export function ProgramView({ program, now, link }: { program: Program; now: str
   const week = weeks.find((w) => w.id === chosen) ?? weeks[0];
   if (!week) return null;
   const of = (id: string) => all.filter((p) => p.week.id === id), items = of(week.id);
-  const monday = program.start_date && addDays(program.start_date, (week.position - 1) * 7);
+  const monday = program.start_date && addDays(program.start_date, (week.position - 1) * 7 + (program.shift_days ?? 0));
   return (
     <div className="space-y-4">
       {total > 0 && <div>
@@ -45,8 +45,8 @@ function SessionCard({ p: { workout, date, status }, link }: { p: Planned; link?
     <>
       <span className="flex items-center gap-4">
         <span aria-hidden className={`day flex size-14 shrink-0 flex-col items-center justify-center rounded-xl leading-none ${today ? "bg-accent text-on-accent" : "bg-field"}`}>
-          <span className="text-xs">{DAYS[workout.day - 1].slice(0, 3)}</span><span className="mt-1 text-lg font-extrabold tabular-nums">{Number(date.slice(8))}</span></span>
-        <span className="min-w-0 flex-1"><span className="sr-only">{DAYS[workout.day - 1]} {formatDate(date)} : </span>
+          <span className="text-xs">{weekday(date).slice(0, 3)}</span><span className="mt-1 text-lg font-extrabold tabular-nums">{Number(date.slice(8))}</span></span>
+        <span className="min-w-0 flex-1"><span className="sr-only">{weekday(date)} {formatDate(date)} : </span>
           <span className="block text-lg font-semibold leading-tight">{workout.title}</span>
           {status !== "avenir" && <StatusTag status={status} />}
           {names.length > 0 && <span className="mt-0.5 line-clamp-2 text-sm text-mute">{names.slice(0, 3).join(", ")}{names.length > 3 && ` et ${names.length - 3} de plus`}</span>}</span>

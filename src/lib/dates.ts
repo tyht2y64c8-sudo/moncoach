@@ -19,3 +19,6 @@ export function formatDate(date: string, long = false) {
   } as Intl.DateTimeFormatOptions).format(new Date(`${date}T00:00:00Z`));
 }
 export const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+/** Jour de la semaine d'une date. */
+export const weekday = (date: string) => DAYS[(new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7];

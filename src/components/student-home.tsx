@@ -1,19 +1,20 @@
 import Link from "next/link";
+import { Place } from "./place";
 import { HomeDays } from "./home-days";
 import { AthleteCard, Tiles } from "./athlete";
 import { countUnread, getRecords, getStatLogs } from "@/lib/athlete";
 import { maxes, num } from "@/lib/lifts";
 import { stats } from "@/lib/stats";
 import { prescription } from "@/lib/sets";
-import { DAYS, formatDate, today } from "@/lib/dates";
+import { formatDate, today, weekday } from "@/lib/dates";
 import { type Event, countdown, eventDates } from "@/lib/events";
-import { TREE, schedule } from "@/lib/program";
+import { TREE, mustAsk, schedule, spots } from "@/lib/program";
 import { getSettings } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import type { Profile, Program } from "@/lib/types";
 
 /** Accueil de l'élève. Le coach affiche le même écran en aperçu. */
-export async function StudentHome({ profile }: { profile: Profile }) {
+export async function StudentHome({ profile, live }: { profile: Profile; live?: boolean }) {
   const s = await getSettings(), supabase = await db(), now = today(s.timezone);
   const [{ data, error }, events, records, logs, details, unread] = await Promise.all([
     supabase.from("programs").select(TREE).eq("student_id", profile.id).eq("archived", false),
@@ -27,7 +28,8 @@ export async function StudentHome({ profile }: { profile: Profile }) {
   if (bad) throw new Error(bad.message);
   const best = maxes(records), numbers = stats(logs, now);
   const goal = (events.data as Event[])[0];
-  const all = (data as unknown as Program[]).flatMap((p) => schedule(p, now)).sort((a, b) => a.date.localeCompare(b.date));
+  const programs = data as unknown as Program[];
+  const all = programs.flatMap((p) => schedule(p, now)).sort((a, b) => a.date.localeCompare(b.date));
   const next = all.find((p) => p.date > now && p.status !== "faite");
   const missed = all.filter((p) => p.status === "manquee").slice(-3).reverse();
   return (
@@ -50,6 +52,7 @@ export async function StudentHome({ profile }: { profile: Profile }) {
           s.show_checkin && { href: "/eleve/forme", label: "Forme" },
           { href: "/eleve/profil", label: "Profil" },
         ]} />
+      {live && programs.map((p) => <Place key={`${p.id}${p.placed_at}`} program={p.id} title={p.title} now={now} spots={spots(p, now)} ask={mustAsk(p, now)} />)}
       {goal && (
         <Link href={`/eleve/competition/${goal.id}`} className="card flex items-center justify-between gap-4">
           <span className="min-w-0"><span className="block text-sm text-mute">Prochaine compétition</span><span className="block font-semibold">{goal.title}</span>
@@ -62,7 +65,7 @@ export async function StudentHome({ profile }: { profile: Profile }) {
           <h2>Prochaine séance</h2>
           <Link href={`/eleve/seance/${next.workout.id}`} className="card flex items-center justify-between gap-3">
             <span className="font-medium">{next.workout.title}</span>
-            <span className="text-sm text-mute">{DAYS[next.workout.day - 1]} {formatDate(next.date)}</span>
+            <span className="text-sm text-mute">{weekday(next.date)} {formatDate(next.date)}</span>
           </Link>
         </section>
       )}

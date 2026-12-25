@@ -42,4 +42,9 @@ assert.deepEqual(level("squat", 110, "-80 kg"), { index: 2, next: 120, left: 10,
 assert.deepEqual([level("squat", 260).index, level("squat", 260).pct, level("dips", undefined).index, level("muscle_up", 0).index], [9, 100, -1, 0]);
 assert.deepEqual(gains({}, {}), []); assert.deepEqual(gains({ dips: 50 }, { dips: 45 }), []);
 assert.deepEqual(gains({ squat: 100, dips: 45 }, { squat: 120, dips: 47.5 }).map((g) => [g.track, g.from, g.to]), [["squat", 2, 3], ["dips", 2, 2]]);
+const { mustAsk, schedule } = await import("../src/lib/program.ts");
+const moved = schedule({ ...prog(false, false, false)[0], shift_days: 2, placed_from: "2026-12-18" }, "2026-12-18");
+const ask = (day, extra = {}, ...done) => mustAsk({ ...prog(...(done.length ? done : [false]))[0], ...extra }, day);
+assert.deepEqual([ask("2026-12-08"), ask("2026-12-07"), ask("2026-12-20"), ask("2026-12-20", { placed_at: "x" }), ask("2026-12-20", {}, true)], [true, false, true, false, false]);
+assert.deepEqual(moved.map((x) => [x.date, x.status]), [["2026-12-16", "avant"], ["2026-12-18", "jour"], ["2026-12-20", "avenir"]]);
 console.log("Calculs vérifiés");

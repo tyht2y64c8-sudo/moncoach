@@ -22,7 +22,7 @@ import { VIEW_TREE, progress, schedule } from "@/lib/program";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import type { Checkin, Profile, Program, WorkoutLog } from "@/lib/types";
-import { assignProgram, deleteEvent, deleteStudent, newLink, saveEvent, saveGoals, saveStudent, toggleActive } from "../../actions";
+import { assignProgram, deleteEvent, deleteStudent, newLink, resetPlace, saveEvent, saveGoals, saveStudent, toggleActive } from "../../actions";
 
 function EventFields({ e }: { e?: Event }) {
   return (
@@ -92,6 +92,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <div key={x.id} className="space-y-3">
                 <div className="flex items-center justify-between gap-3"><h3 className="font-medium">{x.title}</h3><Link className="link shrink-0" href={`/coach/programmes/${x.id}`}>Modifier</Link></div>
                 <ProgramView program={x} now={now} />
+                <div className="card space-y-3 p-4 text-sm"><p>{!x.placed_at ? "📍 L'élève n'a pas encore indiqué où il en est." : x.placed_from ? `📍 Calé par l'élève à partir du ${formatDate(x.placed_from)}${x.shift_days ? ` (${x.shift_days > 0 ? "+" : ""}${x.shift_days} j par rapport à tes dates)` : ", sans décalage"}.` : "📍 Tes dates sont appliquées."}</p>
+                  {x.placed_at && <div className="grid gap-2 sm:grid-cols-2"><ActionForm action={resetPlace.bind(null, x.id, true)} submit="Lui redemander" />{x.shift_days !== 0 && <ActionForm action={resetPlace.bind(null, x.id, false)} submit="Remettre mes dates" />}</div>}</div>
               </div>
             ))}
             {!list.some((x) => !x.archived) && <Empty>Aucun programme en cours.</Empty>}

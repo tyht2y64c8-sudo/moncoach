@@ -6,6 +6,11 @@
 type Note = { id: string; title: string; eleve: string[]; coach: string[] };
 export const NOTES: Note[] = [
   {
+    id: "2026-12-25.2", title: "Ton programme au bon jour",
+    eleve: ["Dis où tu en es : ton programme se cale sur ta prochaine séance."],
+    coach: ["L'app demande à chaque élève sa semaine et sa séance, puis cale son programme. Tu le vois dans son dossier Programme."],
+  },
+  {
     id: "2026-12-25.1", title: "10 niveaux à débloquer",
     eleve: ["De Débutant à Saiyan : un niveau par mouvement et un pour ton total, dans Progrès.", "Chaque niveau franchi se fête, avec une image à partager."],
     coach: ["Tes élèves ont des niveaux, de Débutant à Saiyan, par mouvement et sur le total.", "Retrouve-les dans leur dossier Records et dans Records de l'équipe."],

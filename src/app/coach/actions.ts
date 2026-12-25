@@ -279,6 +279,15 @@ export async function assignProgram(_: ActionResult, d: FormData): Promise<Actio
   redirect(`/coach/programmes/${data}`);
 }
 
+/** Repose la question « où en es-tu ? » (ask), ou remet simplement les dates prévues par le coach. */
+export async function resetPlace(id: string, ask: boolean, _: ActionResult, _d: FormData): Promise<ActionResult> {
+  await requireCoach();
+  const { error } = await (await db()).from("programs").update(ask ? { placed_at: null } : { shift_days: 0, placed_from: null }).eq("id", id);
+  if (error) return fail(error);
+  refresh();
+  return { ok: ask ? "✓ La question lui sera reposée." : "✓ Tes dates sont remises." };
+}
+
 export async function archiveProgram(id: string, archived: boolean, _: ActionResult, _d: FormData): Promise<ActionResult> {
   await requireCoach();
   const { error } = await (await db()).from("programs").update({ archived }).eq("id", id);

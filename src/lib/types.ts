@@ -81,6 +81,10 @@ export type Program = {
   description: string;
   student_id: string | null;
   start_date: string | null;
+  /** Décalage choisi par l'élève, en jours. */
+  shift_days: number;
+  placed_from: string | null;
+  placed_at: string | null;
   archived: boolean;
   created_at: string;
   program_weeks: Week[];

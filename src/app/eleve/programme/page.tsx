@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { Place } from "@/components/place";
 import { ProgramView } from "@/components/program-view";
 import { Empty } from "@/components/ui";
 import { today } from "@/lib/dates";
-import { VIEW_TREE } from "@/lib/program";
+import { VIEW_TREE, spots } from "@/lib/program";
 import { getSettings, requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
 import type { Program } from "@/lib/types";
@@ -22,6 +23,7 @@ export default async function Page() {
           <h1>{p.title}</h1>
           {p.description && <p className="whitespace-pre-line text-mute">{p.description}</p>}
           <ProgramView program={p} now={now} link />
+          <Place key={`${p.id}${p.placed_at}`} program={p.id} title={p.title} now={now} spots={spots(p, now)} />
         </section>
       ))}
       {old.length > 0 && (
