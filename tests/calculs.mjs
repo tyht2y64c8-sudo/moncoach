@@ -35,4 +35,11 @@ assert.deepEqual(at("2026-12-19", true, true, false), [true, 2, 3]); // dates pa
 assert.equal(progress([], "2026-12-19").finished, false);
 const { WEIGHT_CLASSES } = await import("../src/lib/lifts.ts");
 assert.deepEqual(WEIGHT_CLASSES.Hommes, ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-101 kg", "+101 kg"]);
+const { LEVELS, TRACKS, gains, level, steps } = await import("../src/lib/levels.ts");
+for (const c of ["", ...WEIGHT_CLASSES.Hommes, ...WEIGHT_CLASSES.Femmes]) for (const t of TRACKS) { const s = steps(t, c); assert.equal(s.length, LEVELS.length); s.forEach((v, i) => assert.ok(!i || v > s[i - 1], `${t} ${c} ${s}`)); }
+assert.deepEqual(steps("total", "-80 kg"), [0, 135, 187.5, 240, 287.5, 335, 385, 445, 510, 585]);
+assert.deepEqual(level("squat", 110, "-80 kg"), { index: 2, next: 120, left: 10, pct: 50 });
+assert.deepEqual([level("squat", 260).index, level("squat", 260).pct, level("dips", undefined).index, level("muscle_up", 0).index], [9, 100, -1, 0]);
+assert.deepEqual(gains({}, {}), []); assert.deepEqual(gains({ dips: 50 }, { dips: 45 }), []);
+assert.deepEqual(gains({ squat: 100, dips: 45 }, { squat: 120, dips: 47.5 }).map((g) => [g.track, g.from, g.to]), [["squat", 2, 3], ["dips", 2, 2]]);
 console.log("Calculs vérifiés");

@@ -10,6 +10,12 @@ export const getRecords = cache(async (student: string) => {
   if (error) throw new Error(error.message);
   return data as LiftRecord[];
 });
+/** Catégorie de poids, vide si elle n'est pas renseignée. */
+export const getWeightClass = cache(async (student: string) => {
+  const { data, error } = await (await db()).from("student_details").select("weight_class").eq("student_id", student).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data?.weight_class ?? "") as string;
+});
 /** Photo de fond : adresse et voile, sans l'image elle-même. */
 export const getBackground = cache(async (student: string) => {
   const { data, error } = await (await db()).from("backgrounds").select("veil, updated_at").eq("student_id", student).maybeSingle();

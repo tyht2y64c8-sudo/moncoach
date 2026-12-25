@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AthleteCard, LiftBoard, Tiles } from "@/components/athlete";
+import { Levels } from "@/components/levels";
 import { Calendar } from "@/components/calendar";
 import { Finished, Folder, Folders } from "@/components/folder";
 import { ActionForm, Area, Field } from "@/components/form";
@@ -120,6 +121,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </section>,
     records: <section className="space-y-3">
             <AthleteCard name={p.full_name} nickname={details.data?.nickname} weightClass={details.data?.weight_class} best={best} />
+            <Levels best={best} weightClass={details.data?.weight_class} coach />
             <LiftBoard student={id} records={records} goals={goals} />
             <details className="card"><summary className="font-semibold">Fixer ses objectifs</summary><div className="mt-4"><ActionForm action={saveGoals.bind(null, id)} submit="Enregistrer les objectifs">
               <div className="grid grid-cols-2 gap-3">{LIFT_KEYS.map((l) => <Field key={l} label={`${LIFTS[l]} (kg)`} name={l} inputMode="decimal" defaultValue={((g) => (g ? num(Number(g.kg)) : ""))(goals.find((x) => x.lift === l))} />)}</div></ActionForm></div></details></section>,

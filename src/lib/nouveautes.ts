@@ -6,6 +6,11 @@
 type Note = { id: string; title: string; eleve: string[]; coach: string[] };
 export const NOTES: Note[] = [
   {
+    id: "2026-12-25.1", title: "10 niveaux à débloquer",
+    eleve: ["De Débutant à Saiyan : un niveau par mouvement et un pour ton total, dans Progrès.", "Chaque niveau franchi se fête, avec une image à partager."],
+    coach: ["Tes élèves ont des niveaux, de Débutant à Saiyan, par mouvement et sur le total.", "Retrouve-les dans leur dossier Records et dans Records de l'équipe."],
+  },
+  {
     id: "2026-12-24.3", title: "Tout en transparence",
     eleve: ["Cartes, menu et boutons laissent voir ton fond."],
     coach: ["Cartes, menu et boutons laissent voir le fond, chez toi et chez tes élèves."],

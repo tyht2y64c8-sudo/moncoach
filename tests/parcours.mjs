@@ -7,7 +7,7 @@ const URL_ = process.env.APP_URL ?? "http://localhost:3100", shots = process.env
 if (shots) mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch();
 const errors = [];
-const open = async (options) => { const ctx = await browser.newContext({ locale: "fr-FR", ...options }); await ctx.addInitScript(() => { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return get.call(this, k) ?? (k.startsWith("nouveautes:") ? "9" : k.startsWith("programme-vu:") ? "9e15" : null); }; }); const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+const open = async (options) => { const ctx = await browser.newContext({ locale: "fr-FR", ...options }); await ctx.addInitScript(() => { const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return get.call(this, k) ?? (k.startsWith("nouveautes:") ? "9" : k.startsWith("programme-vu:") ? "9e15" : k.startsWith("niveaux:") && !get.call(this, "test-niveaux") ? JSON.stringify({ muscle_up: 999, traction: 999, dips: 999, squat: 999 }) : null); }; }); const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_INTERNET/.test(m.text()) && errors.push(m.text())); page.on("dialog", (d) => d.accept(d.type() === "prompt" ? page.answers?.shift() ?? "" : undefined)); return page; };
 const shot = async (p, name) => { if (await p.locator(".wheel").count()) await p.waitForTimeout(900); if (shots) await p.screenshot({ path: `${shots}/${name}.png`, fullPage: true }); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(over <= 0, `débordement horizontal ${name}: ${over}px`); };
 const step = async (name, fn) => { try { await fn(); console.log("  ✓", name); } catch (e) { for (const p of [coach, eleve]) console.log("page:", p.url(), (await p.locator("body").innerText()).slice(0, 500)); if (shots) { await coach.screenshot({ path: `${shots}/ECHEC-coach.png` }); await eleve.screenshot({ path: `${shots}/ECHEC-eleve.png` }); } throw new Error(`${name}\n${e.message}`); } };
@@ -201,6 +201,17 @@ await step("barre du bas transparente, contenu effacé dessous", async () => {
     }
   }
   assert.equal(await eleve.locator(".dock").evaluate((e) => getComputedStyle(e).backgroundColor + getComputedStyle(e).backdropFilter), "rgba(0, 0, 0, 0)none"); await coach.setViewportSize({ width: 1200, height: 900 });
+});
+await step("niveaux : fête, paliers et image à partager", async () => {
+  const pop = eleve.locator(".level-up"), row = (n) => eleve.locator("[aria-label=Niveaux] li", { hasText: n });
+  await eleve.goto(`${URL_}/eleve/progres`); await row("Squat").getByText("Confirmé").waitFor(); await see(eleve, "Plus que 15 kg avant Guerrier"); await row("Niveau général").getByText("Débutant").waitFor(); await row("Dips").getByText("À débloquer").waitFor();
+  await eleve.evaluate(() => localStorage.setItem("test-niveaux", "1")); await eleve.reload(); await eleve.waitForTimeout(700); assert.equal(await pop.isVisible(), false); // première visite : rien
+  const add = async (lift, kg) => { const d = eleve.locator("details", { hasText: "Charge pour 1 rep" }); if (!(await d.evaluate((e) => e.open))) await eleve.getByText("Ajouter un record").click(); await eleve.getByLabel("Mouvement").selectOption({ label: lift }); await eleve.getByLabel("Charge pour 1 rep").fill(kg); await eleve.getByRole("button", { name: "Ajouter ce record" }).click(); };
+  await add("Dips", "130"); await pop.getByRole("heading", { name: "GOAT" }).waitFor(); await pop.getByText("Total : Confirmé").waitFor(); await eleve.waitForTimeout(1000); if (shots) await eleve.screenshot({ path: `${shots}/60-niveau.png` });
+  const [file] = await Promise.all([eleve.waitForEvent("download"), pop.getByRole("button", { name: "Partager l'image" }).click()]); if (shots) await file.saveAs(`${shots}/61-partage.png`);
+  await pop.getByRole("button", { name: "Continuer" }).click(); await add("Dips", "132,5"); await pop.getByText("Nouveau record").waitFor(); await pop.getByText("+2,5 kg").waitFor(); await pop.getByRole("button", { name: "Continuer" }).click();
+  await eleve.reload(); await eleve.waitForTimeout(700); assert.equal(await pop.isVisible(), false); await eleve.getByText("Voir tous les paliers").click(); await see(eleve, "Catégorie non renseignée"); await shot(eleve, "62-niveaux");
+  await fiche(); await dossier("records"); await see(coach, "Ses niveaux"); await coach.goto(`${URL_}/coach/eleves`); await see(coach, "Confirmé"); await shot(coach, "63-equipe");
 });
 await step("relief animé : suit le pointeur, se désactive", async () => {
   // En bas de page, toutes les cartes visibles sont redressées et nettes.

@@ -4,15 +4,18 @@ import { type Goal, LIFTS, LIFT_KEYS, type LiftRecord, type Maxes, maxes, num, t
 import type { Badge } from "@/lib/stats";
 import { badgeProgress } from "@/lib/stats";
 import { ActionForm, Field } from "./form";
+import { LEVELS, level, trackValue } from "@/lib/levels";
+import { levelStyle } from "./levels";
 import { Disc, Tilt } from "./relief";
 import { LineChart } from "./line-chart";
 
 /** Carte d'athlète : nom, surnom, catégorie, quatre maxes et total. */
 export function AthleteCard({ name, nickname, weightClass, best }: { name: string; nickname?: string; weightClass?: string; best: Maxes }) {
+  const rank = level("total", trackValue("total", best), weightClass).index;
   return (
-    <Tilt><section className="athlete" aria-label="Carte d'athlète">
+    <Tilt><section className="athlete" aria-label="Carte d'athlète" data-level={rank < 0 ? undefined : rank} style={rank < 0 ? undefined : levelStyle(rank)}>
       <div className="relative flex items-start justify-between gap-3">
-        <div className="min-w-0"><p className="text-2xl font-extrabold leading-tight break-words">{name}</p>{nickname && <p className="mt-0.5 font-medium text-accent-ink break-words">« {nickname} »</p>}</div>
+        <div className="min-w-0"><p className="text-2xl font-extrabold leading-tight break-words">{name}</p>{nickname && <p className="mt-0.5 font-medium text-accent-ink break-words">« {nickname} »</p>}{rank >= 0 && <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-field px-3 py-1 text-sm font-bold">{LEVELS[rank].mark} {LEVELS[rank].name}</p>}</div>
         <span className="flex shrink-0 flex-col items-center gap-2"><Disc size={92} />{weightClass && <span className="text-sm font-semibold">{weightClass}</span>}</span>
       </div>
       <dl className="relative mt-6 grid grid-cols-4 gap-2">
