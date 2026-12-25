@@ -73,7 +73,7 @@ await step("fin de séance avec commentaire", async () => {
   await eleve.getByRole("link", { name: "Programme", exact: true }).click(); await see(eleve, "Faite"); await shot(eleve, "07-programme");
 });
 await step("poids et courbes de l'élève", async () => {
-  await eleve.goto(`${URL_}/eleve/progres`); await eleve.getByLabel("Poids (kg)").fill("71,4"); await eleve.getByRole("button", { name: "Ajouter", exact: true }).click(); await see(eleve, "Poids enregistré"); await see(eleve, "71,4 kg"); await see(eleve, "62,5 kg"); await shot(eleve, "08-progres");
+  await eleve.goto(`${URL_}/eleve/progres`); await eleve.getByLabel("Poids (kg)").fill("71,4"); await eleve.getByRole("button", { name: "Ajouter", exact: true }).click(); await see(eleve, "Catégorie : -73 kg"); await see(eleve, "71,4 kg"); await see(eleve, "62,5 kg"); await shot(eleve, "08-progres");
 });
 await step("le coach voit la séance et remplit la fiche", async () => {
   await coach.goto(`${URL_}/coach`); await see(coach, "Super séance"); await see(coach, /1 \/ 2 faites/); await see(coach, "Fatigue élevée"); await shot(coach, "09-suivi"); await fiche(); await dossier("fiche");
@@ -204,14 +204,14 @@ await step("barre du bas transparente, contenu effacé dessous", async () => {
 });
 await step("niveaux : fête, paliers et image à partager", async () => {
   const pop = eleve.locator(".level-up"), row = (n) => eleve.locator("[aria-label=Niveaux] li", { hasText: n });
-  await eleve.goto(`${URL_}/eleve/progres`); await row("Squat").getByText("Confirmé").waitFor(); await see(eleve, "Plus que 15 kg avant Guerrier"); await row("Niveau général").getByText("Débutant").waitFor(); await row("Dips").getByText("À débloquer").waitFor();
+  await eleve.goto(`${URL_}/eleve/progres`); await row("Squat").getByText("Confirmé").waitFor(); await see(eleve, "Plus que 7,5 kg avant Guerrier"); await row("Niveau général").getByText("Débutant").waitFor(); await row("Dips").getByText("À débloquer").waitFor();
   await eleve.evaluate(() => localStorage.setItem("test-niveaux", "1")); await eleve.reload(); await eleve.waitForTimeout(700); assert.equal(await pop.isVisible(), false); // première visite : rien
   const add = async (lift, kg) => { const d = eleve.locator("details", { hasText: "Charge pour 1 rep" }); if (!(await d.evaluate((e) => e.open))) await eleve.getByText("Ajouter un record").click(); await eleve.getByLabel("Mouvement").selectOption({ label: lift }); await eleve.getByLabel("Charge pour 1 rep").fill(kg); await eleve.getByRole("button", { name: "Ajouter ce record" }).click(); };
-  await add("Dips", "130"); await pop.getByRole("heading", { name: "GOAT" }).waitFor(); await pop.getByText("Total : Confirmé").waitFor(); await eleve.waitForTimeout(1000); if (shots) await eleve.screenshot({ path: `${shots}/60-niveau.png` });
+  await add("Dips", "130"); await pop.getByRole("heading", { name: "GOAT" }).waitFor(); await pop.getByText("Total : Guerrier").waitFor(); await eleve.waitForTimeout(1000); if (shots) await eleve.screenshot({ path: `${shots}/60-niveau.png` });
   const [file] = await Promise.all([eleve.waitForEvent("download"), pop.getByRole("button", { name: "Partager l'image" }).click()]); if (shots) await file.saveAs(`${shots}/61-partage.png`);
   await pop.getByRole("button", { name: "Continuer" }).click(); await add("Dips", "132,5"); await pop.getByText("Nouveau record").waitFor(); await pop.getByText("+2,5 kg").waitFor(); await pop.getByRole("button", { name: "Continuer" }).click();
-  await eleve.reload(); await eleve.waitForTimeout(700); assert.equal(await pop.isVisible(), false); await eleve.getByText("Voir tous les paliers").click(); await see(eleve, "Catégorie non renseignée"); await shot(eleve, "62-niveaux");
-  await fiche(); await dossier("records"); await see(coach, "Ses niveaux"); await coach.goto(`${URL_}/coach/eleves`); await see(coach, "Confirmé"); await shot(coach, "63-equipe");
+  await eleve.reload(); await eleve.waitForTimeout(700); assert.equal(await pop.isVisible(), false); await eleve.getByText("Voir tous les paliers").click(); await see(eleve, "Paliers en kg pour la catégorie -73 kg."); await shot(eleve, "62-niveaux");
+  await fiche(); await dossier("records"); await see(coach, "Ses niveaux"); await fiche(); await dossier("fiche"); await see(coach, "Actuelle : -73 kg"); const cat = coach.locator('select[name=weight_class]'); await cat.selectOption({ label: "Auto · femme" }); await coach.getByRole("button", { name: "Enregistrer", exact: true }).first().click(); await see(coach, "Actuelle : F +70 kg"); await cat.selectOption({ label: "Auto · homme" }); await coach.getByRole("button", { name: "Enregistrer", exact: true }).first().click(); await see(coach, "Actuelle : -73 kg"); await coach.goto(`${URL_}/coach/eleves`); await see(coach, "Guerrier"); await shot(coach, "63-equipe");
 });
 await step("où en es-tu : le programme se cale sur la séance choisie", async () => {
   const pop = eleve.locator("dialog[open]", { hasText: "Où en es-tu ?" });

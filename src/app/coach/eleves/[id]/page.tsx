@@ -12,8 +12,8 @@ import { ProgramView } from "@/components/program-view";
 import { ProgressCharts } from "@/components/progress";
 import { Empty } from "@/components/ui";
 import { Volume } from "@/components/volume";
-import { getAttempts, getGoals, getRecords } from "@/lib/athlete";
-import { LIFTS, LIFT_KEYS, WEIGHT_CLASSES, maxes, num, total } from "@/lib/lifts";
+import { getAttempts, getGoals, getRecords, getWeightClass } from "@/lib/athlete";
+import { AUTO_WOMEN, LIFTS, LIFT_KEYS, WEIGHT_CLASSES, maxes, num, total } from "@/lib/lifts";
 import { stats } from "@/lib/stats";
 import { isUuid } from "@/lib/actions-util";
 import { formatDate, today } from "@/lib/dates";
@@ -63,6 +63,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const old = list.filter((x) => x.archived), dates = events.data as Event[];
   const best = maxes(records), numbers = stats(history, now), forms = checkins.data as Checkin[];
   const attempts = await getAttempts(dates.filter((e) => e.kind === "competition").map((e) => e.id));
+  const category = await getWeightClass(id);
   const planned = list.filter((x) => !x.archived).flatMap((x) => schedule(x, now));
   const EventRow = (e: Event) => (
     <details key={e.id} className="card"><summary className="flex items-center justify-between gap-3">
@@ -122,8 +123,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
               <div className="mt-2 space-y-3">{dates.filter((e) => isPast(e, now)).reverse().map(EventRow)}</div></details>}
           </section>,
     records: <section className="space-y-3">
-            <AthleteCard name={p.full_name} nickname={details.data?.nickname} weightClass={details.data?.weight_class} best={best} />
-            <Levels best={best} weightClass={details.data?.weight_class} coach />
+            <AthleteCard name={p.full_name} nickname={details.data?.nickname} weightClass={category} best={best} />
+            <Levels best={best} weightClass={category} coach />
             <LiftBoard student={id} records={records} goals={goals} />
             <details className="card"><summary className="font-semibold">Fixer ses objectifs</summary><div className="mt-4"><ActionForm action={saveGoals.bind(null, id)} submit="Enregistrer les objectifs">
               <div className="grid grid-cols-2 gap-3">{LIFT_KEYS.map((l) => <Field key={l} label={`${LIFTS[l]} (kg)`} name={l} inputMode="decimal" defaultValue={((g) => (g ? num(Number(g.kg)) : ""))(goals.find((x) => x.lift === l))} />)}</div></ActionForm></div></details></section>,
@@ -138,7 +139,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             <ActionForm action={saveStudent.bind(null, id)}>
               <Field label="Nom" name="name" defaultValue={p.full_name} required />
               <div className="grid grid-cols-2 gap-3"><Field label="Surnom (facultatif)" name="nickname" defaultValue={details.data?.nickname} maxLength={60} />
-                <label className="block"><span className="label">Catégorie</span><select name="weight_class" className="field" defaultValue={details.data?.weight_class ?? ""}><option value="">—</option>{Object.entries(WEIGHT_CLASSES).map(([g, l]) => <optgroup key={g} label={g}>{l.map((c) => <option key={c}>{c}</option>)}</optgroup>)}</select></label></div>
+                <label className="block"><span className="label">Catégorie</span><select name="weight_class" className="field" defaultValue={details.data?.weight_class ?? ""}><option value="">Auto · homme</option><option value={AUTO_WOMEN}>Auto · femme</option>{Object.entries(WEIGHT_CLASSES).map(([g, l]) => <optgroup key={g} label={g}>{l.map((c) => <option key={c}>{c}</option>)}</optgroup>)}</select><span className="mt-1 block text-sm text-mute">{category ? `Actuelle : ${category}` : "Auto : suit son dernier poids noté"}</span></label></div>
               <Area label="Objectif" name="objective" rows={2} defaultValue={details.data?.objective} />
               <Field label="Niveau" name="level" defaultValue={details.data?.level} placeholder="Débutant, intermédiaire, avancé…" />
               {p.health_consent ? <Area label="Blessures et douleurs" name="injuries" rows={2} defaultValue={details.data?.injuries} hint="Visible par l'élève." />

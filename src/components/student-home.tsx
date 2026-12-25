@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Place } from "./place";
 import { HomeDays } from "./home-days";
 import { AthleteCard, Tiles } from "./athlete";
-import { countUnread, getRecords, getStatLogs } from "@/lib/athlete";
+import { countUnread, getRecords, getStatLogs, getWeightClass } from "@/lib/athlete";
 import { maxes, num } from "@/lib/lifts";
 import { stats } from "@/lib/stats";
 import { prescription } from "@/lib/sets";
@@ -21,7 +21,7 @@ export async function StudentHome({ profile, live }: { profile: Profile; live?: 
     supabase.from("events").select("*").eq("student_id", profile.id).eq("kind", "competition")
       .or(`starts_on.gte.${now},ends_on.gte.${now}`).order("starts_on").limit(1),
     getRecords(profile.id), getStatLogs(profile.id),
-    supabase.from("student_details").select("nickname, weight_class").eq("student_id", profile.id).maybeSingle(),
+    supabase.from("student_details").select("nickname").eq("student_id", profile.id).maybeSingle(),
     s.show_messages ? countUnread(profile.id) : 0,
   ]);
   const bad = error ?? events.error ?? details.error;
@@ -79,7 +79,7 @@ export async function StudentHome({ profile, live }: { profile: Profile; live?: 
           ))}
         </section>
       )}
-      {records.length > 0 && <Link href="/eleve/progres" aria-label="Mes records" className="block"><AthleteCard name={profile.full_name} nickname={details.data?.nickname} weightClass={details.data?.weight_class} best={best} /></Link>}
+      {records.length > 0 && <Link href="/eleve/progres" aria-label="Mes records" className="block"><AthleteCard name={profile.full_name} nickname={details.data?.nickname} weightClass={await getWeightClass(profile.id)} best={best} /></Link>}
       {numbers.sessions > 0 && <Tiles items={[[String(numbers.sessions), numbers.sessions > 1 ? "séances faites" : "séance faite"], [String(numbers.streak), numbers.streak > 1 ? "semaines d'affilée" : "semaine d'affilée"], [`${num(Math.round(numbers.tonnes * 10) / 10)} t`, "soulevées"]]} />}
       {s.contact_url && <a className="btn-2 w-full" href={s.contact_url} target="_blank" rel="noreferrer">Contacter mon coach</a>}
     </>

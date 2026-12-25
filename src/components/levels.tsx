@@ -37,7 +37,7 @@ export function Levels({ best, weightClass = "", coach }: { best: Maxes; weightC
           <tbody>{LEVELS.map((l, i) => <tr key={l.name} className="border-b border-line text-right last:border-0"><th scope="row" className="whitespace-nowrap py-2 text-left font-medium">{l.mark} {l.name}</th>
             {TRACKS.map((t) => <td key={t} className={`py-2 pl-2 ${level(t, trackValue(t, best), weightClass).index >= i ? "font-bold text-good" : ""}`}>{i ? num(steps(t, weightClass)[i]) : "1er"}</td>)}</tr>)}</tbody>
         </table></div>
-        <p className="mt-3 text-sm text-mute">{known ? `Paliers en kg pour la catégorie ${weightClass}.` : `Catégorie non renseignée : paliers en kg pour un homme en -80 kg. ${coach ? "Renseigne-la dans Fiche et notes." : "Demande à ton coach de la renseigner."}`} Muscle-up, traction et dips : charge ajoutée.</p>
+        <p className="mt-3 text-sm text-mute">{known ? `Paliers en kg pour la catégorie ${weightClass}.` : `Catégorie non renseignée : paliers en kg pour un homme en -80 kg. ${coach ? "Elle se remplira dès qu'il notera son poids, ou fixe-la dans Fiche et notes." : "Note ton poids plus bas : ta catégorie se remplit toute seule."}`} Muscle-up, traction et dips : charge ajoutée.</p>
       </details>
     </section>
   );

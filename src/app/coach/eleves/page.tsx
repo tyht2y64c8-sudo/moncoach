@@ -5,7 +5,7 @@ import { Folder, Folders } from "@/components/folder";
 import { InviteForm } from "@/components/invite";
 import { Empty } from "@/components/ui";
 import { addDays, mondayOf, today } from "@/lib/dates";
-import { LIFTS, LIFT_KEYS, type LiftRecord, maxes, num, total } from "@/lib/lifts";
+import { LIFTS, LIFT_KEYS, type LiftRecord, maxes, weightClass, num, total } from "@/lib/lifts";
 import { LIGHT_TREE, progress } from "@/lib/program";
 import { getSettings, requireCoach } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -15,17 +15,21 @@ export const metadata: Metadata = { title: "Élèves" };
 export default async function Page() {
   await requireCoach();
   const supabase = await db();
-  const [{ data, error }, { data: templates, error: e2 }, settings, { data: records, error: e3 }, { data: programs, error: e4 }, { data: classes, error: e5 }] = await Promise.all([
+  const [{ data, error }, { data: templates, error: e2 }, settings, { data: records, error: e3 }, { data: programs, error: e4 }, { data: classes, error: e5 }, { data: weights, error: e6 }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, active").eq("role", "eleve").order("active", { ascending: false }).order("full_name"),
     supabase.from("programs").select("id, title").is("student_id", null).eq("archived", false).order("title"),
     getSettings(),
     supabase.from("records").select("student_id, lift, kg"),
     supabase.from("programs").select(LIGHT_TREE).not("student_id", "is", null).eq("archived", false),
     supabase.from("student_details").select("student_id, weight_class"),
+    supabase.from("body_weights").select("student_id, kg").order("measured_on", { ascending: false }).limit(1000),
   ]);
-  if (error || e2 || e3 || e4 || e5) throw new Error((error ?? e2 ?? e3 ?? e4 ?? e5)!.message);
+  if (error || e2 || e3 || e4 || e5 || e6) throw new Error((error ?? e2 ?? e3 ?? e4 ?? e5 ?? e6)!.message);
   const board = data.filter((p) => p.active).map((p) => ({ ...p, best: maxes((records as unknown as (LiftRecord & { student_id: string })[]).filter((r) => r.student_id === p.id)) })).filter((p) => total(p.best)).sort((a, b) => total(b.best) - total(a.best));
-  const mark = (p: (typeof board)[number]) => LEVELS[level("total", total(p.best), classes!.find((c) => c.student_id === p.id)?.weight_class).index];
+  const mark = (p: (typeof board)[number]) => {
+    const kg = weights!.find((w) => w.student_id === p.id)?.kg;
+    return LEVELS[level("total", total(p.best), weightClass(classes!.find((c) => c.student_id === p.id)?.weight_class, kg === undefined ? undefined : Number(kg))).index];
+  };
   const now = today(settings.timezone), nextMonday = addDays(mondayOf(now), 7);
   return (
     <>

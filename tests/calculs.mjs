@@ -33,8 +33,10 @@ assert.deepEqual(at("2026-12-18", true, true, false), [false, 2, 3]); // derniè
 assert.deepEqual(at("2026-12-18", true, false, true), [true, 2, 3]); // dernière faite, une manquée
 assert.deepEqual(at("2026-12-19", true, true, false), [true, 2, 3]); // dates passées
 assert.equal(progress([], "2026-12-19").finished, false);
-const { WEIGHT_CLASSES } = await import("../src/lib/lifts.ts");
+const { AUTO_WOMEN, WEIGHT_CLASSES, weightClass } = await import("../src/lib/lifts.ts");
 assert.deepEqual(WEIGHT_CLASSES.Hommes, ["-66 kg", "-73 kg", "-80 kg", "-87 kg", "-94 kg", "-101 kg", "+101 kg"]);
+assert.deepEqual([[60], [66], [66.1], [80], [101], [101.5], [undefined]].map(([k]) => weightClass("", k)), ["-66 kg", "-66 kg", "-73 kg", "-80 kg", "-101 kg", "+101 kg", ""]);
+assert.deepEqual([weightClass(AUTO_WOMEN, 57), weightClass(AUTO_WOMEN, 71), weightClass("-94 kg", 60)], ["-57 kg", "F +70 kg", "-94 kg"]);
 const { LEVELS, TRACKS, gains, level, steps } = await import("../src/lib/levels.ts");
 for (const c of ["", ...WEIGHT_CLASSES.Hommes, ...WEIGHT_CLASSES.Femmes]) for (const t of TRACKS) { const s = steps(t, c); assert.equal(s.length, LEVELS.length); s.forEach((v, i) => assert.ok(!i || v > s[i - 1], `${t} ${c} ${s}`)); }
 assert.deepEqual(steps("total", "-80 kg"), [0, 135, 187.5, 240, 287.5, 335, 385, 445, 510, 585]);

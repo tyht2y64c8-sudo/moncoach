@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { fail, isUuid, text } from "@/lib/actions-util";
+import { getWeightClass } from "@/lib/athlete";
 import { isDate, today } from "@/lib/dates";
 import { getProfile, getSettings, requireStudent } from "@/lib/session";
 import { db } from "@/lib/supabase";
@@ -68,6 +69,7 @@ export async function addWeight(_: ActionResult, d: FormData): Promise<ActionRes
   if (!isDate(date) || date > today((await getSettings()).timezone)) return { error: "Choisis une date valide, pas dans le futur." };
   const { error } = await (await db()).from("body_weights").upsert({ student_id: profile.id, measured_on: date, kg }, { onConflict: "student_id,measured_on" });
   if (error) return fail(error);
-  revalidatePath("/eleve/progres");
-  return { ok: "Poids enregistré." };
+  revalidatePath("/", "layout");
+  const category = await getWeightClass(profile.id);
+  return { ok: `Poids enregistré.${category ? ` Catégorie : ${category}.` : ""}` };
 }

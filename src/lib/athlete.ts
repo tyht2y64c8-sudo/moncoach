@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { Attempt, Goal, LiftRecord } from "./lifts";
+import { weightClass } from "./lifts";
 import type { StatLog } from "./stats";
 import { db } from "./supabase";
 import type { Message } from "./types";
@@ -10,11 +11,15 @@ export const getRecords = cache(async (student: string) => {
   if (error) throw new Error(error.message);
   return data as LiftRecord[];
 });
-/** Catégorie de poids, vide si elle n'est pas renseignée. */
+/** Catégorie de poids : fixée par le coach, sinon d'après le dernier poids. Vide si on ne sait pas. */
 export const getWeightClass = cache(async (student: string) => {
-  const { data, error } = await (await db()).from("student_details").select("weight_class").eq("student_id", student).maybeSingle();
-  if (error) throw new Error(error.message);
-  return (data?.weight_class ?? "") as string;
+  const supabase = await db();
+  const [details, weight] = await Promise.all([
+    supabase.from("student_details").select("weight_class").eq("student_id", student).maybeSingle(),
+    supabase.from("body_weights").select("kg").eq("student_id", student).order("measured_on", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (details.error || weight.error) throw new Error((details.error ?? weight.error)!.message);
+  return weightClass(details.data?.weight_class, weight.data ? Number(weight.data.kg) : undefined);
 });
 /** Photo de fond : adresse et voile, sans l'image elle-même. */
 export const getBackground = cache(async (student: string) => {

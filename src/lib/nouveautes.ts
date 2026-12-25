@@ -6,6 +6,11 @@
 type Note = { id: string; title: string; eleve: string[]; coach: string[] };
 export const NOTES: Note[] = [
   {
+    id: "2026-12-25.3", title: "Ta catégorie se remplit seule",
+    eleve: ["Note ton poids dans Progrès : ta catégorie et tes paliers s'adaptent."],
+    coach: ["La catégorie de tes élèves suit leur dernier poids noté. Pour une femme, choisis Auto · femme dans sa fiche."],
+  },
+  {
     id: "2026-12-25.2", title: "Ton programme au bon jour",
     eleve: ["Dis où tu en es : ton programme se cale sur ta prochaine séance."],
     coach: ["L'app demande à chaque élève sa semaine et sa séance, puis cale son programme. Tu le vois dans son dossier Programme."],
