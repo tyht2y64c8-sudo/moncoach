@@ -6,6 +6,11 @@
 type Note = { id: string; title: string; eleve: string[]; coach: string[] };
 export const NOTES: Note[] = [
   {
+    id: "2026-12-26.1", title: "Défilement plus fluide",
+    eleve: ["Le bas de l'écran ne saute plus quand tu défiles."],
+    coach: ["Le bas de l'écran ne saute plus quand on défile, sur toutes les pages."],
+  },
+  {
     id: "2026-12-25.5", title: "L'app prend les couleurs de ta photo",
     eleve: ["Choisis une photo de fond : boutons, cartes et menu prennent ses couleurs."],
     coach: ["L'app prend les couleurs de la photo de fond, chez toi et chez chaque élève."],

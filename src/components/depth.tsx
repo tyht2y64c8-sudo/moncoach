@@ -11,27 +11,27 @@ const askSensor = () => {
   return ask ? ask.call(DeviceOrientationEvent) : undefined;
 };
 
-/** Moteur du relief animé : le fond et le menu suivent le téléphone, le doigt ou la souris, et le défilement. */
+/** Moteur du relief animé : le fond et le menu suivent le téléphone, le doigt posé sur le menu, ou la souris. Rien ne bouge pendant le défilement. */
 export function Depth() {
   useEffect(() => {
     if (store(EFFECTS) === "off") document.documentElement.dataset.effets = "off";
-    let frame = 0, x = 0, y = 0, tx = 0, ty = 0, base: [number, number] | null = null;
+    let frame = 0, moved = -1e3, x = 0, y = 0, tx = 0, ty = 0, base: [number, number] | null = null;
     const draw = () => {
       frame = 0;
       const off = still(), gx = off ? 0 : tx, gy = off ? 0 : ty;
       x += (gx - x) * 0.14; y += (gy - y) * 0.14;
       if (Math.abs(gx - x) < 0.004 && Math.abs(gy - y) < 0.004) { x = gx; y = gy; }
-      const slide = off ? 0 : Math.min(26, scrollY * 0.05);
-      for (const [name, depth] of [[".decor, .photo", -13], [".dust", 22]] as const)
-        for (const el of document.querySelectorAll<HTMLElement>(name)) el.style.translate = off ? "" : `${(x * depth).toFixed(1)}px ${(y * depth - slide * (depth > 0 ? 3 : 1)).toFixed(1)}px`;
+      for (const [name, depth] of [[".decor, .photo, .photo-low", -13], [".dust", 22]] as const)
+        for (const el of document.querySelectorAll<HTMLElement>(name)) el.style.translate = off ? "" : `${(x * depth).toFixed(1)}px ${(y * depth).toFixed(1)}px`;
       for (const el of document.querySelectorAll<HTMLElement>(".wheel")) { el.style.setProperty("--rx", `${(-y * 11).toFixed(2)}deg`); el.style.setProperty("--ry", `${(x * 11).toFixed(2)}deg`); }
       if (x !== gx || y !== gy) wake();
     };
     const wake = () => { frame ||= requestAnimationFrame(draw); };
-    const point = (e: PointerEvent) => { tx = clamp((e.clientX / innerWidth) * 2 - 1); ty = clamp((e.clientY / innerHeight) * 2 - 1); wake(); };
+    const scrolling = () => { moved = performance.now(); };
+    const point = (e: PointerEvent) => { if (e.pointerType !== "mouse" && !(e.target as Element | null)?.closest?.(".wheel")) return; tx = clamp((e.clientX / innerWidth) * 2 - 1); ty = clamp((e.clientY / innerHeight) * 2 - 1); wake(); };
     const leave = (e: PointerEvent) => { if (e.pointerType !== "mouse") { tx = ty = 0; wake(); } };
     const tilt = (e: DeviceOrientationEvent) => {
-      if (e.beta === null || e.gamma === null) return;
+      if (e.beta === null || e.gamma === null || performance.now() - moved < 200) return;
       // La position de repos suit doucement la façon dont le téléphone est tenu.
       base ??= [e.gamma, e.beta];
       base = [base[0] + (e.gamma - base[0]) * 0.01, base[1] + (e.beta - base[1]) * 0.01];
@@ -41,12 +41,12 @@ export function Depth() {
     const again = () => { if (store(SENSOR) === "1") void askSensor()?.catch(() => { /* refusé */ }); };
     addEventListener("pointermove", point, { passive: true }); addEventListener("pointerdown", point, { passive: true });
     addEventListener("pointerup", leave); addEventListener("pointercancel", leave);
-    addEventListener("scroll", wake, { passive: true }); addEventListener("deviceorientation", tilt); addEventListener("effets", wake);
+    addEventListener("scroll", scrolling, { passive: true }); addEventListener("deviceorientation", tilt); addEventListener("effets", wake);
     addEventListener("click", again, { once: true });
     return () => {
       cancelAnimationFrame(frame);
       removeEventListener("pointermove", point); removeEventListener("pointerdown", point); removeEventListener("pointerup", leave); removeEventListener("pointercancel", leave);
-      removeEventListener("scroll", wake); removeEventListener("deviceorientation", tilt); removeEventListener("effets", wake); removeEventListener("click", again);
+      removeEventListener("scroll", scrolling); removeEventListener("deviceorientation", tilt); removeEventListener("effets", wake); removeEventListener("click", again);
     };
   }, []);
   // Particules à trois profondeurs, positions fixes pour un rendu identique côté serveur.

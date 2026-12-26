@@ -48,16 +48,16 @@
 
 /* Décor du thème sombre : disques calibrés, barre de traction, barres de dips. */
 .decor { display: none; }
-[data-theme="sombre"] > body > .decor {
+[data-theme="sombre"] > body .decor {
   display: block; position: fixed; inset: 0 0 auto; height: 100lvh; z-index: -1; pointer-events: none;
   background: linear-gradient(rgb(9 9 11 / var(--voile, 0.62)), rgb(9 9 11 / var(--voile, 0.62))), url("./fond-portrait.webp") center / cover no-repeat;
 }
 @media (min-aspect-ratio: 1/1) {
-  [data-theme="sombre"] > body > .decor { background-image: linear-gradient(rgb(9 9 11 / var(--voile, 0.45)), rgb(9 9 11 / var(--voile, 0.45))), url("./fond-paysage.webp"); background-position: center, center bottom; }
+  [data-theme="sombre"] > body .decor { background-image: linear-gradient(rgb(9 9 11 / var(--voile, 0.45)), rgb(9 9 11 / var(--voile, 0.45))), url("./fond-paysage.webp"); background-position: center, center bottom; }
 }
 /* Écrans de connexion : décor bien visible, le texte est dans une carte. */
 [data-theme="sombre"] > body:has(> .gate) { --voile: 0.1; }
-@media print { [data-theme="sombre"] > body > .decor { display: none; } }
+@media print { [data-theme="sombre"] > body .decor { display: none; } }
 
 /* Carte d'athlète et trophées. */
 @layer components {
@@ -149,8 +149,8 @@ a.card:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--shin
 }
 
 /* Photo de fond de l'élève, par-dessus le décor. */
-.photo { position: fixed; inset: 0 0 auto; height: 100lvh; z-index: -1; pointer-events: none; background: var(--bg) center / cover no-repeat; }
-.photo::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--dim); }
+.photo, .photo-low { position: fixed; inset: 0 0 auto; height: 100lvh; z-index: -1; pointer-events: none; background: var(--bg) center / cover no-repeat; }
+:is(.photo, .photo-low)::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--dim); }
 .photo ~ :is(header, main) { text-shadow: 0 0 8px var(--bg), 0 1px 2px var(--bg); }
 .photo ~ main :is(.btn, .bg-accent, .field) { text-shadow: none; }
 @media print { .photo { display: none; } }
@@ -185,8 +185,7 @@ a.card:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--shin
 .dust i:nth-child(n):nth-child(odd) { background: color-mix(in srgb, var(--accent2, var(--accent)) 80%, white); }
 .dust i { position: absolute; top: 100%; border-radius: 50%; background: color-mix(in srgb, var(--accent) 70%, white); animation: dust linear infinite; }
 @keyframes dust { to { transform: translate3d(28px, -108lvh, 0); } }
-.decor, .photo { scale: 1.09; animation: breathe 16s ease-in-out infinite alternate; }
-@keyframes breathe { to { scale: 1.15; } }
+.decor, .photo, .photo-low { scale: 1.09; }
 
 /* Le menu s'incline ; ses boutons flottent au-dessus du disque. */
 .wheel { transform: perspective(760px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; }
@@ -202,16 +201,13 @@ a.card:active { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--shin
 }
 @keyframes orbit { to { rotate: 1turn; } }
 
-/* Les cartes se redressent en entrant dans l'écran. */
-@supports (animation-timeline: view()) {
-  main :is(.card, .list, .athlete, .folder):not(:is(.card, .list, details) *) { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 170px; }
-  /* Pivot en haut, bas de la carte vers l'arrière : elle ne dépasse jamais de l'écran. */
-  @keyframes rise { from { transform-origin: 50% 0; transform: perspective(900px) translateY(26px) rotateX(-16deg) scale(0.94); opacity: 0.45; } to { transform-origin: 50% 0; transform: perspective(900px); opacity: 1; } }
-}
-[data-effets="off"] :is(.decor, .photo, .wheel::before, .card, .list, .athlete, .folder) { animation: none !important; }
+/* Les cartes se posent une seule fois, à l'ouverture de la page. Jamais pendant le défilement : il doit rester fluide. */
+main :is(.card, .list, .athlete, .folder):not(:is(.card, .list, details) *) { animation: rise 0.4s ease-out backwards; }
+@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
+[data-effets="off"] :is(.wheel::before, .card, .list, .athlete, .folder) { animation: none !important; }
 [data-effets="off"] .wheel::before, [data-effets="off"] .dust { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .decor, .photo, main :is(.card, .list, .athlete, .folder) { animation: none !important; }
+  main :is(.card, .list, .athlete, .folder) { animation: none !important; }
   .wheel::before, .dust { display: none; }
 }
 @media print { .dust { display: none; } }
@@ -240,21 +236,16 @@ option, optgroup { background: var(--opaque); color: var(--ink); }
   .dock { background: var(--opaque); }
 }
 
-/* Le contenu s'efface juste avant de passer sous la barre du bas : elle reste sans fond et lisible. */
-@property --low { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+/* Le contenu s'efface sous la barre du bas, qui reste sans fond : la même image de fond, posée par-dessus, visible seulement en bas.
+   Rien ne dépend du défilement : le téléphone n'a rien à recalculer, donc aucun retard possible. */
+.low { display: none; }
 @media screen and (max-width: 47.99rem) {
-  @supports (animation-timeline: view()) {
-    body:has(.dock) main {
-      --bar: env(safe-area-inset-bottom, 0px);
-      mask-image: linear-gradient(#000 calc(var(--low) - 76px - var(--bar)), transparent calc(var(--low) - 56px - var(--bar)));
-      animation: low linear both; animation-timeline: view(); animation-range: entry-crossing 0% entry-crossing 100%;
-    }
-    @keyframes low { from { --low: 0%; } to { --low: 100%; } }
+  .low {
+    --bar: env(safe-area-inset-bottom, 0px); display: block; position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; background: var(--bg);
+    -webkit-mask-image: linear-gradient(transparent calc(100% - 84px - var(--bar)), #000 calc(100% - 58px - var(--bar)));
+    mask-image: linear-gradient(transparent calc(100% - 84px - var(--bar)), #000 calc(100% - 58px - var(--bar)));
   }
-  /* iPhone pas à jour : un fondu très léger à la place. */
-  @supports not (animation-timeline: view()) {
-    .dock { background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 80%, transparent) 45%); }
-  }
+  .low > * { position: absolute !important; z-index: auto !important; }
 }
 
 /* Niveaux : médailles, barres et fête. */

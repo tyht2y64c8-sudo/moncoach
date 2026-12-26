@@ -1,6 +1,6 @@
 "use client";
 
-/** Incline la carte qu'il contient vers le doigt ou la souris. */
+/** Incline la carte qu'il contient vers la souris (au doigt, elle bougerait pendant le défilement). */
 export function Tilt({ children }: { children: React.ReactNode }) {
   const set = (el: HTMLElement, x: number, y: number) => {
     el.style.setProperty("--ry", `${(x - 0.5) * 14}deg`); el.style.setProperty("--rx", `${(0.5 - y) * 10}deg`);
@@ -9,6 +9,7 @@ export function Tilt({ children }: { children: React.ReactNode }) {
   const reset = (e: React.PointerEvent<HTMLDivElement>) => { for (const p of ["--rx", "--ry", "--mx", "--my"]) e.currentTarget.style.removeProperty(p); };
   return (
     <div className="tilt" onPointerLeave={reset} onPointerCancel={reset} onPointerMove={(e) => {
+      if (e.pointerType !== "mouse") return;
       const r = e.currentTarget.getBoundingClientRect(); set(e.currentTarget, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
     }}>{children}</div>
   );

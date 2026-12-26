@@ -191,16 +191,22 @@ await step("pop-up : nouveautés, programme modifié, nouvelle version", async (
   await eleve.unroute("**/api/version"); await Promise.all([eleve.waitForNavigation(), pop(eleve).getByRole("button", { name: "Mettre à jour" }).click()]); await see(eleve, "Full body"); await eleve.waitForTimeout(300); assert.equal(await pop(eleve).count(), 0);
   assert.equal((await (await open()).request.get(`${URL_}/api/version`)).status(), 403);
 });
-await step("barre du bas transparente, contenu effacé dessous", async () => {
-  const [w, h] = [390, 844]; await coach.setViewportSize({ width: w, height: h });
-  for (const [p, path, name] of [[eleve, "/eleve", "eleve"], [eleve, "/eleve/progres", "progres"], [coach, "/coach", "coach"]]) {
-    await p.goto(URL_ + path);
-    for (const [y, tag] of [[0, "haut"], [260, "milieu"], [1e6, "bas"]]) {
-      await p.evaluate(async (y) => { scrollTo(0, y); await new Promise((r) => setTimeout(r, 250)); }, y);
-      // La limite d'effacement suit bien le bas de l'écran, à la position près.
-      const gap = await p.evaluate(() => { const m = document.querySelector("main"), r = m.getBoundingClientRect(); return Math.abs(parseFloat(getComputedStyle(m).getPropertyValue("--low")) / 100 * r.height - Math.min(innerHeight - r.top, r.height)); });
-      assert.ok(gap < 4, `${path} ${tag} : écart ${gap}`); if (shots) await p.screenshot({ path: `${shots}/59-barre-${name}-${tag}.png` });
+await step("défilement fluide : barre du bas transparente et immobile", async () => {
+  await coach.setViewportSize({ width: 390, height: 844 });
+  const pages = [[eleve, "/eleve", "eleve"], [eleve, "/eleve/programme"], [eleve, "/eleve/calendrier"], [eleve, "/eleve/progres", "progres"], [eleve, "/eleve/profil", "profil"], [coach, "/coach", "coach"], [coach, "/coach/eleves"], [coach, "/coach/programmes"], [coach, "/coach/exercices"], [coach, "/coach/personnalisation"]];
+  for (const [p, path, name] of pages) {
+    const { width: w, height: h } = p.viewportSize();
+    await p.goto(URL_ + path); await p.waitForLoadState("networkidle"); await p.mouse.move(w / 2, h / 2); await p.waitForTimeout(700);
+    let first;
+    // Sous la barre, l'image ne change pas d'un pixel, sans laisser à la page le temps de se recaler.
+    for (const [y, tag] of [[0, "haut"], [130, ""], [260, "milieu"], [1e6, "bas"]]) {
+      await p.evaluate((y) => scrollTo(0, y), y); const bar = await p.screenshot({ clip: { x: 0, y: h - 56, width: w, height: 56 } }); first ??= bar;
+      assert.ok(bar.equals(first), `${path} : la barre change à ${y} px`); if (shots && name && tag) await p.screenshot({ path: `${shots}/59-barre-${name}-${tag}.png` });
     }
+    // Défiler ne déclenche ni animation ni recalcul de la page.
+    assert.equal(await p.evaluate(() => document.getAnimations().filter((a) => a.timeline !== document.timeline).length), 0, `${path} : animation liée au défilement`);
+    const cdp = await p.context().newCDPSession(p); await cdp.send("Performance.enable"); const count = async () => (await cdp.send("Performance.getMetrics")).metrics.find((m) => m.name === "LayoutCount").value;
+    await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(100); const before = await count(); for (let i = 0; i < 15; i++) { await p.mouse.wheel(0, 40); await p.waitForTimeout(16); } const n = (await count()) - before; await cdp.detach(); assert.ok(n <= 3, `${path} : ${n} mises en page pendant le défilement`);
   }
   assert.equal(await eleve.locator(".dock").evaluate((e) => getComputedStyle(e).backgroundColor + getComputedStyle(e).backdropFilter), "rgba(0, 0, 0, 0)none"); await coach.setViewportSize({ width: 1200, height: 900 });
 });
@@ -231,7 +237,7 @@ await step("relief animé : suit le pointeur, se désactive", async () => {
   // En bas de page, toutes les cartes visibles sont redressées et nettes.
   await coach.setViewportSize({ width: 390, height: 844 });
   for (const [p, path] of [[eleve, "/eleve"], [eleve, "/eleve/programme"], [eleve, "/eleve/progres"], [eleve, "/eleve/profil"], [coach, "/coach"], [coach, "/coach/eleves"], [coach, "/coach/programmes"], [coach, "/coach/personnalisation"]]) {
-    await p.goto(URL_ + path); await p.evaluate(async () => { scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 250)); });
+    await p.goto(URL_ + path); await p.evaluate(async () => { scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 700)); });
     const dim = await p.evaluate(() => [...document.querySelectorAll("main :is(.card, .list, .athlete, .folder)")].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && Number(getComputedStyle(e).opacity) < 0.99; }).map((e) => e.innerText.slice(0, 40)));
     assert.deepEqual(dim, [], `cartes ternes en bas de ${path}`);
   }
@@ -246,7 +252,7 @@ await step("relief animé : suit le pointeur, se désactive", async () => {
 await step("photo de fond du coach, sans toucher à ses élèves", async () => {
   await coach.setViewportSize({ width: 390, height: 844 }); await coach.goto(`${URL_}/coach/personnalisation`);
   await coach.locator('input[type="file"]').first().setInputFiles("public/fonds/tempete-rouge.jpg"); await coach.getByLabel("Aperçu de ton fond").waitFor(); await coach.getByRole("button", { name: "Enregistrer mon fond" }).click(); await see(coach, "Fond enregistré"); await coach.locator(".photo").waitFor({ state: "attached" });
-  await coach.goto(`${URL_}/coach`); assert.equal(await coach.locator(".photo").count(), 1); await shot(coach, "43-fond-coach"); const [r, g, b] = await coach.evaluate(() => { const c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(); return [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); }); assert.ok(r > 200 && g < 100 && b < 100, `rouge attendu : ${[r, g, b]}`); await coach.goto(`${URL_}/coach/eleves`); await shot(coach, "66-tempete-eleves"); await eleve.goto(`${URL_}/eleve`); assert.equal(await eleve.locator(".photo").count(), 0);
+  await coach.goto(`${URL_}/coach`); assert.equal(await coach.locator(".photo").count(), 1); await shot(coach, "43-fond-coach"); const [r, g, b] = await coach.evaluate(() => { const c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(); return [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); }); assert.ok(r > 200 && g < 100 && b < 100, `rouge attendu : ${[r, g, b]}`); await coach.goto(`${URL_}/coach/eleves`); await shot(coach, "66-tempete-eleves"); await coach.goto(`${URL_}/coach`); await coach.waitForTimeout(700); await coach.evaluate(() => scrollTo(0, 230)); if (shots) await coach.screenshot({ path: `${shots}/67-tempete-defile.png` }); await eleve.goto(`${URL_}/eleve`); assert.equal(await eleve.locator(".photo").count(), 0);
   await coach.goto(`${URL_}/coach/personnalisation`); await coach.getByRole("button", { name: "Retirer ma photo" }).click(); await coach.locator(".photo").waitFor({ state: "detached" }); await coach.setViewportSize({ width: 1200, height: 900 });
 });
 await step("personnalisation : nom, couleur, logo, thème, textes, rubriques", async () => {

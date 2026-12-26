@@ -4,9 +4,10 @@ import { deleteBackground, saveBackground } from "@/app/athlete-actions";
 import { palette } from "@/lib/palette";
 import { ActionForm } from "./form";
 
-/** Photo de fond affichée derrière toutes les pages d'un espace. */
+/** Photo de fond affichée derrière toutes les pages d'un espace, et sa copie qui efface le contenu sous la barre du bas. */
 export function Photo({ photo }: { photo: { src: string; veil: number } | null }) {
-  return photo && <div aria-hidden className="photo" style={{ backgroundImage: `url("${photo.src}")`, "--dim": photo.veil / 100 } as React.CSSProperties} />;
+  const style = photo ? { backgroundImage: `url("${photo.src}")`, "--dim": photo.veil / 100 } as React.CSSProperties : undefined;
+  return <>{photo && <div aria-hidden className="photo" style={style} />}<div aria-hidden className="low">{photo ? <div className="photo-low" style={style} /> : <div className="decor" />}</div></>;
 }
 
 /** Couleurs d'une image déjà chargée, lues en tout petit : rapide même sur téléphone. */
