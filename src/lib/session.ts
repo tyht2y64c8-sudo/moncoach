@@ -1,4 +1,5 @@
 import "server-only";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "./supabase";
@@ -6,7 +7,9 @@ import type { Profile, Settings } from "./types";
 
 export const getProfile = cache(async (): Promise<Profile | null> => {
   const supabase = await db();
-  const { data } = await supabase.auth.getUser();
+  const { data, error: authError } = await supabase.auth.getUser();
+  // Coupure passagère : la personne est toujours connectée, on ne lui redemande pas son mot de passe.
+  if (authError && (isAuthRetryableFetchError(authError) || authError.status === 429 || (authError.status ?? 0) >= 500)) throw new Error("Connexion momentanément indisponible");
   if (!data.user) return null;
   const { data: profile, error } = await supabase
     .from("profiles").select("id, role, full_name, email, active, health_consent").eq("id", data.user.id).maybeSingle();

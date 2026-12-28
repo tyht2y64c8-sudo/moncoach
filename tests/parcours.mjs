@@ -52,9 +52,13 @@ await step("invitation d'un élève et assignation", async () => {
   await coach.locator("main ul a", { hasText: "Alex Martin" }).click(); await dossier("programme"); await coach.getByText("Assigner un programme").click(); await coach.getByRole("button", { name: "Assigner", exact: true }).click(); await coach.waitForURL(/programmes\/.{36}/); await see(coach, "Programme personnel de Alex Martin");
 });
 await step("l'élève ouvre son lien, choisit son mot de passe et son consentement", async () => {
-  await eleve.goto(link); await eleve.getByLabel("Nouveau mot de passe").fill("motdepasse-alex"); await eleve.getByLabel("Répète le mot de passe").fill("motdepasse-alex"); await eleve.getByRole("button", { name: "Accéder à mon espace" }).click();
+  await eleve.goto(link); assert.equal(await eleve.getByLabel("Ton email").inputValue(), "alex@test.fr"); await eleve.getByLabel("Nouveau mot de passe").fill("motdepasse-alex"); await eleve.getByLabel("Répète le mot de passe").fill("motdepasse-alex"); await eleve.getByRole("button", { name: "Accéder à mon espace" }).click();
   await see(eleve, "Bienvenue Alex"); await shot(eleve, "04-consentement"); await eleve.getByRole("button", { name: "J'accepte" }).click(); await see(eleve, "Prêt à t'entraîner ?"); await see(eleve, "Séance A"); await shot(eleve, "05-aujourdhui");
-  const other = await open(); await other.goto(link); await other.getByLabel("Nouveau mot de passe").fill("autre-motdepasse"); await other.getByLabel("Répète le mot de passe").fill("autre-motdepasse"); await other.getByRole("button", { name: "Accéder à mon espace" }).click(); await see(other, "a expiré ou a déjà servi"); await other.context().close();
+// Lien retouché : l'élève connecté entre directement, un autre appareil passe par la connexion.
+  await eleve.goto(link); await eleve.waitForURL(`${URL_}/eleve`); await see(eleve, "Prêt à t'entraîner ?");
+  const other = await open(); await other.goto(link); await other.waitForURL("**/connexion?lien=1"); await see(other, "Ce lien a déjà servi"); assert.equal(await other.getByLabel("Nouveau mot de passe").count(), 0); await other.goto(`${URL_}/invitation/nimportequoi`); await other.waitForURL("**/connexion?lien=1"); await other.context().close();
+  // La connexion est gardée plus d'un an sur le téléphone.
+  const kept = (await eleve.context().cookies()).filter((c) => c.name.includes("auth-token")); assert.ok(kept.length && kept.every((c) => c.httpOnly && c.expires * 1000 > Date.now() + 365 * 86400_000), "connexion gardée");
 });
 await step("mode séance : série cochée, chrono, reprise après coupure réseau", async () => {
   assert.equal(await eleve.getByText("Comment tu te sens").count(), 0); await eleve.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Forme" }).click(); await eleve.waitForURL("**/forme");

@@ -7,10 +7,11 @@ import { getProfile, getSettings } from "@/lib/session";
 import { login } from "../actions";
 
 export const metadata: Metadata = { title: "Connexion" };
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ lien?: string }> }) {
   if (await getProfile()) redirect("/");
   return (
     <Gate settings={await getSettings()} title="Connexion">
+      {(await searchParams).lien && <p role="status">Ce lien a déjà servi ou a expiré. Si tu as déjà choisi ton mot de passe, connecte-toi ici : tu resteras connecté.</p>}
       <ActionForm action={login} submit="Se connecter">
         <Field label="Email" name="email" type="email" autoComplete="username" required />
         <Field label="Mot de passe" name="password" type="password" autoComplete="current-password" required />

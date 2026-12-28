@@ -6,6 +6,11 @@
 type Note = { id: string; title: string; eleve: string[]; coach: string[] };
 export const NOTES: Note[] = [
   {
+    id: "2026-12-28.1", title: "Tu restes connecté",
+    eleve: ["Déjà connecté ? Ton lien d'invitation ouvre directement ton espace, sans redemander de mot de passe."],
+    coach: ["Un élève déjà connecté qui retouche son lien d'invitation arrive directement dans son espace."],
+  },
+  {
     id: "2026-12-26.1", title: "Défilement plus fluide",
     eleve: ["Le bas de l'écran ne saute plus quand tu défiles."],
     coach: ["Le bas de l'écran ne saute plus quand on défile, sur toutes les pages."],
